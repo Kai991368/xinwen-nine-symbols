@@ -1,0 +1,189 @@
+'use strict';
+const panel=$('#panel'), bar=$('#bar'),dock=$('.dock'), lessMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const savedMessages=new Map();
+let currentGallery='',slide=0,magnify=1,queued=false,animTimer,prevFocus=null,scrollYAtOpen=0,noteTimer;
+const sections=chapters.map(([id,t])=>[$('#'+id),id,t]);
+function position(){
+ queued=false;
+ const size=Math.max(1,document.documentElement.scrollHeight-window.innerHeight),y=Math.max(0,scrollY);
+ bar.classList.toggle('solid',y>36);
+ $('.progress').style.transform='scaleX('+Math.min(1,y/size)+')';
+ let active=sections[0];
+ for(const s of sections)if(s[0].getBoundingClientRect().top<=Math.min(innerHeight*.32,240))active=s;
+ const isEnd=size-y<240;
+ if(isEnd)active=sections.at(-1);
+ dock.hidden=active[1]==='home'||active[1]==='connect'||innerHeight<400;
+ if(dock.dataset.pos!==active[1]){
+  dock.dataset.pos=active[1];$('#locationText').textContent=active[2];
+  for(const a of $$('nav a')){const yes=a.hash==='#'+active[1];a.classList.toggle('here',yes);if(yes)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
+ }
+}
+function watch(){if(!queued){queued=true;requestAnimationFrame(position)}}
+addEventListener('scroll',watch,{passive:true});addEventListener('resize',watch);addEventListener('load',watch);
+if(window.ResizeObserver)new ResizeObserver(watch).observe($('#site'));
+function selectPath(t,go=false){
+ chosen=t;currentPath=t.id;picked=t.pick;
+ for(const b of $$('[data-route]'))b.setAttribute('aria-pressed',String(b.dataset.route===t.id));
+ $('#pathPanel').innerHTML=pathDetails(t);$('#lastHeading').innerHTML=closerText(t);
+ $('#connect [data-talk]').dataset.talk=chosen.id;$('#connect [data-talk]').dataset.index=t.pick;
+ $('#heroIntro').innerHTML=heroIntro(t);$('#heroLinks').innerHTML=heroPlay(t)+`<a href="#start" class="button outline">${t.short}${icon('arr')}</a>`;
+ document.title=X.name+' · '+X.role+'｜'+t.title;
+ if(go){
+  const next=new URL(location.href);next.hash=t.id;
+  try{history.replaceState(null,'',next.href)}catch{location.hash=t.id}
+  $('#pathPanel').focus({preventScroll:true});
+  const ll=$('.choices').getBoundingClientRect(),v=getComputedStyle(document.documentElement).getPropertyValue('--h');
+  const above=Math.min(118,innerHeight*.11),y=scrollY+ll.bottom-parseInt(v)-above;
+  window.scrollTo({top:Math.max(0,y),behavior:lessMotion.matches?'instant':'smooth'});
+ }
+}
+addEventListener('hashchange',()=>{const t=topics.find(t=>t.id===location.hash.slice(1));if(t){selectPath(t);$('#start').scrollIntoView()}});
+function show(mode,contents){
+ if(!panel.open){
+  prevFocus=document.activeElement;scrollYAtOpen=scrollY;
+  document.documentElement.classList.add('locked');
+ }
+ const prev=$('video',panel);if(prev){prev.pause();prev.removeAttribute('src');prev.load()}
+ panel.className=mode;panel.innerHTML=contents;
+ if(!panel.open){if(panel.showModal)panel.showModal();else panel.setAttribute('open','')}
+ panel.scrollTop=0;$('.dismiss',panel)?.focus({preventScroll:true});
+}
+function hide(){
+ if(!panel.open)return;
+ const v=$('video',panel);if(v){v.pause();v.removeAttribute('src');v.load()}
+ if(panel.close)panel.close();else panel.removeAttribute('open');
+ panel.replaceChildren();document.documentElement.classList.remove('locked');
+ if(prevFocus?.isConnected)prevFocus.focus({preventScroll:true});
+ if(Math.abs(scrollY-scrollYAtOpen)>3)window.scrollTo({top:scrollYAtOpen,behavior:'instant'});
+}
+panel.addEventListener('cancel',e=>{e.preventDefault();hide()});
+panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)hide()}});
+const dismiss=`<button class="dismiss iconBtn" data-close aria-label="关闭">${icon('cross')}</button>`;
+function menu(){
+ show('directoryBox',`<div class="paperPad"><div class="panelTitle"><h3 id="dialogTitle">你想看哪一段？</h3>${dismiss}</div>
+ <div class="menuList">${chapters.map(([id,t],i)=>`<a href="#${id}" ${dock.dataset.pos===id?'aria-current="location"':''}><i>${d2(i+1)}</i>${t}${icon('arr')}</a>`).join('')}</div>
+ <div class="menuRoutes"><div class="overline">按我关心的事看</div><div class="jump">${topics.map(t=>`<button data-route="${t.id}">${t.short}</button>`).join('')}</div></div></div>`);
+}
+function playClip(id,at=0,context=null,from=null){
+ const m=allClips.find(m=>m.id==id);if(!m)return;
+ const t=context||topics[m.topic]||chosen;
+ const cue=Number(at)||0;
+ show('player dark'+(m.id<=3||m.vertical?' vertical':''),`<div class="movieTop panelTitle"><h3 id="dialogTitle">${esc(m.title)}</h3>${dismiss}</div>
+ <div class="videoBox"><video playsinline webkit-playsinline controls controlslist="nodownload" preload="metadata" poster="${esc(coverPath(m))}" aria-label="${esc(m.title)}"></video></div>
+ <div class="videoNote"><div><p>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
+ <div class="seeker">${from?`<button data-group="gallery" data-key="${from}">${icon('arr','left')}回到照片</button>`:''}<button data-seek="0">${icon('play')}从头看</button>${(m.at||cue||words.find(w=>w.id===m.id))?`<button data-seek="${cue||m.at||words.find(w=>w.id===m.id).at}">${icon('moment')}${timecode(cue||m.at||words.find(w=>w.id===m.id).at)} 看亮点</button>`:''}</div></div>
+ ${talk(t.cta,t,'gold')}</div>`);
+ const v=$('video',panel);v.volume=.75;
+ v.addEventListener('error',()=>{if(v.isConnected&&v.hasAttribute('src'))$('.videoNote p').textContent='影片暂时无法播放，请检查本机的影片文件或网络连接。'},{once:true});
+ v.addEventListener('loadedmetadata',()=>{if(cue&&v.isConnected)v.currentTime=Math.min(v.duration-.2,cue)},{once:true});
+ v.src=mediaPath(m);v.play().catch(()=>{});
+}
+function photo(group,key){
+ const set=catalog[group];if(!set)return;
+ slide=set.findIndex(([k])=>k===key);if(slide<0)return;
+ currentGallery=group;
+ show('lightbox dark',`<div class="panelTitle"><div class="picLead"><span id="count"></span><h3 id="dialogTitle"></h3></div>${dismiss}</div>
+ <div class="stage" tabindex="0" aria-label="图片，左右方向键翻页，点图片可放大"><div class="sheet"><img id="lightPic" draggable="false" alt=""></div></div>
+ <div class="picEnd"><div class="legendLine"><p id="legend" aria-live="polite"></p><button id="fromPhoto" hidden class="textLink"></button></div><div class="toolbar">
+ <button class="iconBtn" aria-label="上一张" data-step="-1">${icon('arr','left')}</button>
+ <button class="iconBtn" data-zoom="-" aria-label="缩小">−</button><button aria-label="适应屏幕" data-zoom="0">适应</button>
+ <button class="iconBtn" data-zoom="+" aria-label="放大">＋</button>
+ <button class="iconBtn" aria-label="下一张" data-step="1">${icon('arr')}</button>
+ </div></div>`);
+ showSlide(0);const stage=$('.stage');
+ let start,wasDrag=false;
+ stage.addEventListener('touchstart',e=>{start=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;wasDrag=false},{passive:true});
+ stage.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length||magnify!==1||window.visualViewport?.scale>1.1)return;
+ const dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4){wasDrag=true;showSlide(dx<0?1:-1)}start=null},{passive:true});
+ stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;wasDrag=false;
+ start=[e.clientX,e.clientY,stage.scrollLeft,stage.scrollTop];if(magnify>1)stage.setPointerCapture(e.pointerId)});
+ stage.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!start||magnify===1)return;
+ const dx=e.clientX-start[0],dy=e.clientY-start[1];if(Math.hypot(dx,dy)>5)wasDrag=true;stage.scrollTo(start[2]-dx,start[3]-dy)});
+ stage.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')start=null});
+ stage.addEventListener('click',e=>{if(!wasDrag)scalePicture(magnify>1?'0':'+',e.clientX,e.clientY);wasDrag=false});
+}
+function showSlide(change){
+ const set=catalog[currentGallery];slide=(slide+change+set.length)%set.length;
+ const [k,name,desc]=set[slide],pic=$('#lightPic');
+ $('#dialogTitle').textContent=name;$('#legend').textContent=desc.replace('宣传册第','宣传册文件第');
+ $('#count').textContent=d2(slide+1)+' / '+d2(set.length);pic.alt=name;
+ const clip= /^(?:shot|evt)(\d+)-(\d+)$/.exec(k)||({event7:['',7,72],event6:['',6,20],event10:['',10,41]})[k], back=$('#fromPhoto');
+ back.hidden=!clip;
+ if(clip){back.dataset.play=clip[1];back.dataset.at=clip[2];back.dataset.from=k;back.innerHTML=icon('play')+'看这一段 · '+timecode(+clip[2])}
+ pic.src=pathFor(k);scalePicture('0');
+ for(const b of $$('[data-step]'))b.disabled=set.length<2;
+}
+function scalePicture(cmd,x,y){
+ const stage=$('.stage'),sheet=$('.sheet');if(!stage)return;
+ const w=stage.clientWidth,h=stage.clientHeight,box=stage.getBoundingClientRect();
+ const cx=x==null?w/2:x-box.left,cy=y==null?h/2:y-box.top;
+ const next=cmd==='0'?1:Math.max(1,Math.min(5,magnify*(cmd==='+'?2:.5)));
+ const left=(stage.scrollLeft+cx)*next/magnify-cx,top=(stage.scrollTop+cy)*next/magnify-cy;
+ sheet.style.width=sheet.style.height=next*100+'%';magnify=next;stage.classList.toggle('enlarged',next>1);
+ stage.scrollTo(next===1?0:left,next===1?0:top);
+ $('[data-zoom="-"]').disabled=next<=1;$('[data-zoom="+"]').disabled=next>=5;
+ $('[data-zoom="0"]').textContent=next===1?'适应':next+'× 还原';
+}
+
+
+function promptBox(t,idx=t.pick,focus=false){
+ const id=t.id+'-'+idx;
+ const account=String(X.wechat||'').trim(),tel=String(X.phone||'').trim();
+ const direct=account||/^\+?[\d -]{7,18}$/.test(tel);
+ const content=savedMessages.get(id)??t.questions[idx][2];
+ show('contactBox',`<div class="paperPad">
+ <div class="panelTitle"><h3 id="dialogTitle">和${given}聊聊</h3>${dismiss}</div>
+ <div class="chatTopics">${topics.map(v=>`<button data-want="${v.id}" aria-pressed="${t===v}">${v.short}</button>`).join('')}</div>
+ <div class="chatQ">${t.questions.map(([q],i)=>`<button data-question="${i}" data-subject="${t.id}" aria-pressed="${idx===i}">${icon('tick')}${q}</button>`).join('')}</div>
+ <label for="message">给${given}的第一句话 <small>可以改成自己的话</small></label>
+ <textarea rows="3" id="message" maxlength="600">${esc(content)}</textarea>
+ <div class="contactActions"><button class="button navy" id="copyMessage">${icon('copy')}复制这句话</button>${direct&&account?`<button class="button border" id="copyAccount">复制微信号</button>`:''}${direct&&tel&&/^\+?[\d -]{7,18}$/.test(tel)?`<a class="button border" href="tel:${tel.replace(/[ -]/g,'')}">拨打电话</a>`:''}</div>
+ <p class="contactHint" role="status">${direct?(account?'微信号 '+esc(account)+'。':'')+'复制后，请在微信对话里粘贴并发送。':'复制后，回到分享这张名片的微信对话，粘贴发给我。'}</p>
+ </div>`);
+ const input=$('#message');
+ input.addEventListener('input',()=>{savedMessages.set(id,input.value);$('#copyMessage').disabled=!input.value.trim()});
+ $('#copyMessage').disabled=!input.value.trim();
+ $('#copyMessage').onclick=()=>copyTo(input.value.trim(),input,'这句话已复制。请回到微信对话里粘贴发送。');
+ if(account)$('#copyAccount').onclick=()=>copyTo(account,null,'微信号已复制。请在微信里搜索添加。');
+ if(focus)$('[data-question][aria-pressed=true]').focus({preventScroll:true});
+}
+async function copyTo(value,src,message){
+ const tip=$('.contactHint');let done=false;
+ if(!value)return;
+ try{await navigator.clipboard.writeText(value);done=true}catch{}
+ if(!done){
+  const fallback=src||document.createElement('textarea');
+  if(!src){fallback.value=value;tip.before(fallback)}
+  fallback.focus();fallback.select();fallback.setSelectionRange(0,value.length);
+  try{done=document.execCommand('copy')}catch{}
+  if(done&&!src)fallback.remove();
+ }
+ if(tip)tip.textContent=done?message:'请长按选中文字复制，回到微信对话粘贴发送。';
+}
+document.addEventListener('click',event=>{
+ const el=event.target.closest('button, a');if(!el)return;
+ const d=el.dataset;
+ if(el.matches('a[href^="#"]')&&panel.open)hide();
+ if('close' in d)hide();
+ else if('menu' in d)menu();
+ else if(d.route){if(panel.open)hide();selectPath(topicFor(d.route),true)}
+ else if(d.play){const t=el.closest('#pathPanel,#heroLinks')?chosen:null;playClip(+d.play,+d.at||0,t,d.from)}
+ else if('seek' in d){const v=$('video',panel);if(v){v.currentTime=+d.seek;v.play().catch(()=>{})}}
+ else if(d.group)photo(d.group,d.key);
+ else if(d.zoom)scalePicture(d.zoom);
+ else if(d.step)showSlide(+d.step);
+ else if(d.talk)promptBox(topicFor(d.talk),'index' in d?+d.index:chosen.pick);
+ else if(d.want)promptBox(topicFor(d.want));
+ else if('question' in d)promptBox(topicFor(d.subject),+d.question,true);
+});
+document.addEventListener('keydown',e=>{
+ if(!panel.open)return;
+ if(e.key==='Escape'){e.preventDefault();hide();return}
+ if(panel.classList.contains('lightbox')){
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showSlide(e.key==='ArrowRight'?1:-1)}
+  if(['+','-','=','0'].includes(e.key)&&!(e.ctrlKey||e.metaKey)){e.preventDefault();scalePicture(e.key==='='?'+':e.key)}
+ }
+});
+if(location.hash&&!firstPerson){const hash=document.getElementById(location.hash.slice(1));if(hash)requestAnimationFrame(()=>hash.scrollIntoView({behavior:'instant'}))}
+watch();
+
