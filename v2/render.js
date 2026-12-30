@@ -83,7 +83,7 @@ function pathDetails(t){
 }
 const paths=`<section id="start" class="wrap section">
 ${heading(5,'体验与合作','今天，想和我聊点什么？','选一个你关心的话题。我为你挑了一段影像，也写下了我们可以一起做的第一件事。')}
-<div class="choices">${topics.map((t,i)=>`<button class="choice c${i}" data-route="${t.id}" aria-pressed="${t===chosen}" aria-controls="pathPanel"><span class="art"></span><span class="choiceLabel"><small>${t.short}</small><b>${t.title}</b><span>${t.sub}</span></span><i>${icon('arr')}</i></button>`).join('')}</div>
+<div class="choices laterArt">${topics.map((t,i)=>`<button class="choice c${i}" data-route="${t.id}" aria-pressed="${t===chosen}" aria-controls="pathPanel"><span class="art"></span><span class="choiceLabel"><small>${t.short}</small><b>${t.title}</b><span>${t.sub}</span></span><i>${icon('arr')}</i></button>`).join('')}</div>
 <div id="pathPanel" tabindex="-1">${pathDetails(chosen)}</div></section>`;
 const method=`<section class="tint" id="read"><div class="wrap section">
 ${heading(8,'三条拼读线索','一个词，先看哪里？','九个符号把读音提示放在英文字母旁边。遇到标注过的单词，先找元音，再看重音，切开音节，最后连起来拼。')}

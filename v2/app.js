@@ -1,6 +1,13 @@
 'use strict';
 const panel=$('#panel'), bar=$('#bar'),dock=$('.dock'), lessMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const savedMessages=new Map();
+const choices=$('.choices');
+if(choices && 'IntersectionObserver' in window){
+ const artObserver=new IntersectionObserver(changes=>{
+  if(changes.some(item=>item.isIntersecting)){choices.classList.remove('laterArt');artObserver.disconnect()}
+ },{rootMargin:'2000px 0px'});
+ artObserver.observe(choices);
+}else choices?.classList.remove('laterArt');
 let currentGallery='',slide=0,magnify=1,queued=false,animTimer,prevFocus=null,scrollYAtOpen=0,noteTimer;
 const sections=chapters.map(([id,t])=>[$('#'+id),id,t]);
 function position(){
@@ -69,12 +76,18 @@ function playClip(id,at=0,context=null,from=null){
  const t=context||topics[m.topic]||chosen;
  const cue=Number(at)||0;
  show('player dark'+(m.id<=3||m.vertical?' vertical':''),`<div class="movieTop panelTitle"><h3 id="dialogTitle">${esc(m.title)}</h3>${dismiss}</div>
- <div class="videoBox"><video playsinline webkit-playsinline controls controlslist="nodownload" preload="metadata" poster="${esc(coverPath(m))}" aria-label="${esc(m.title)}"></video></div>
+ <div class="videoBox"><video playsinline webkit-playsinline controls controlslist="nodownload" preload="metadata" poster="${esc(coverPath(m))}" aria-label="${esc(m.title)}"></video><span class="mediaWait clipWait" hidden role="status">正在载入影片…</span></div>
  <div class="videoNote"><div><p>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
  <div class="seeker">${from?`<button data-group="gallery" data-key="${from}">${icon('arr','left')}回到照片</button>`:''}<button data-seek="0">${icon('play')}从头看</button>${(m.at||cue||words.find(w=>w.id===m.id))?`<button data-seek="${cue||m.at||words.find(w=>w.id===m.id).at}">${icon('moment')}${timecode(cue||m.at||words.find(w=>w.id===m.id).at)} 看亮点</button>`:''}</div></div>
  ${talk(t.cta,t,'gold')}</div>`);
  const v=$('video',panel);v.volume=.75;
- v.addEventListener('error',()=>{if(v.isConnected&&v.hasAttribute('src'))$('.videoNote p').textContent='影片暂时无法播放，请检查本机的影片文件或网络连接。'},{once:true});
+ const hint=$('.clipWait',panel);
+ let delay;
+ const stopHint=()=>{clearTimeout(delay);hint.hidden=true};
+ const waiting=()=>{stopHint();delay=setTimeout(()=>{if(v.isConnected&&!v.paused&&!v.error&&(v.seeking||v.readyState<3))hint.hidden=false},800)};
+ for(const ev of ['waiting','seeking','loadstart'])v.addEventListener(ev,waiting);
+ for(const ev of ['playing','canplay','pause','ended','error','emptied'])v.addEventListener(ev,stopHint);
+ v.addEventListener('error',()=>{if(v.isConnected&&v.hasAttribute('src'))$('.videoNote p').textContent='影片暂时无法播放，请检查网络连接后重试。'},{once:true});
  v.addEventListener('loadedmetadata',()=>{if(cue&&v.isConnected)v.currentTime=Math.min(v.duration-.2,cue)},{once:true});
  v.src=mediaPath(m);v.play().catch(()=>{});
 }
@@ -83,7 +96,7 @@ function photo(group,key){
  slide=set.findIndex(([k])=>k===key);if(slide<0)return;
  currentGallery=group;
  show('lightbox dark',`<div class="panelTitle"><div class="picLead"><span id="count"></span><h3 id="dialogTitle"></h3></div>${dismiss}</div>
- <div class="stage" tabindex="0" aria-label="图片，左右方向键翻页，点图片可放大"><div class="sheet"><img id="lightPic" draggable="false" alt=""></div></div>
+ <div class="stage" tabindex="0" aria-label="图片，左右方向键翻页，点图片可放大"><div class="sheet"></div><span class="mediaWait picWait" role="status" hidden></span></div>
  <div class="picEnd"><div class="legendLine"><p id="legend" aria-live="polite"></p><button id="fromPhoto" hidden class="textLink"></button></div><div class="toolbar">
  <button class="iconBtn" aria-label="上一张" data-step="-1">${icon('arr','left')}</button>
  <button class="iconBtn" data-zoom="-" aria-label="缩小">−</button><button aria-label="适应屏幕" data-zoom="0">适应</button>
@@ -104,7 +117,27 @@ function photo(group,key){
 }
 function showSlide(change){
  const set=catalog[currentGallery];slide=(slide+change+set.length)%set.length;
- const [k,name,desc]=set[slide],pic=$('#lightPic');
+ const [k,name,desc]=set[slide],sheet=$('.sheet'),badge=$('.picWait');
+ const previous=$('#lightPic',sheet);
+ if(previous){previous.onload=previous.onerror=null;previous.removeAttribute('src')}
+ const small=new Image(),pic=new Image();
+ small.alt='';small.draggable=false;small.className='previewLayer';small.setAttribute('aria-hidden','true');
+ pic.id='lightPic';pic.draggable=false;pic.style.opacity='0';pic.decoding='async';
+ badge.hidden=true;badge.textContent='正在载入高清图…';
+ const wait=setTimeout(()=>{if(pic.isConnected&&!pic.complete)badge.hidden=false},700);
+ pic.onload=()=>{
+  clearTimeout(wait);if(!pic.isConnected)return;
+  pic.style.opacity='1';small.remove();badge.hidden=true;
+ };
+ pic.onerror=()=>{
+  clearTimeout(wait);if(!pic.isConnected)return;
+  badge.textContent='高清图未载入，点此重试';badge.hidden=false;
+  badge.setAttribute('role','button');badge.tabIndex=0;badge.classList.add('retry');
+  badge.onclick=e=>{e.stopPropagation();showSlide(0)};
+  badge.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();showSlide(0)}};
+ };
+ badge.classList.remove('retry');badge.setAttribute('role','status');badge.removeAttribute('tabindex');badge.onclick=badge.onkeydown=null;
+ sheet.replaceChildren(small,pic);small.src=thumb(k);
  $('#dialogTitle').textContent=name;$('#legend').textContent=desc.replace('宣传册第','宣传册文件第');
  $('#count').textContent=d2(slide+1)+' / '+d2(set.length);pic.alt=name;
  const clip= /^(?:shot|evt)(\d+)-(\d+)$/.exec(k)||({event7:['',7,72],event6:['',6,20],event10:['',10,41]})[k], back=$('#fromPhoto');

@@ -240,3 +240,12 @@ dialog::backdrop{background:#020e1cbd;backdrop-filter:blur(10px)}.paperPad{paddi
 }
 @media(max-width:360px){.companyIntro .button{font-size:13px;padding-inline:12px}.companyIntro .textLink{font-size:13px}.eventsList span{font-size:13px;gap:4px}.eventsList svg{width:12px;height:12px}.menuList a{font-size:13px}}
 
+
+/* 在相册里先显示已缓存的小图，高清图准备好再接替。 */
+.choices.laterArt .art{background-image:none}
+.videoBox{position:relative}
+.sheet .previewLayer{position:absolute;inset:0;pointer-events:none}
+.mediaWait{position:absolute;right:14px;top:14px;z-index:2;background:rgba(7,25,40,.86);color:#fff5da;font:500 12px/1.5 var(--sans,system-ui);padding:7px 13px;border-radius:30px;box-shadow:0 3px 16px #0002;pointer-events:none}
+.mediaWait[hidden]{display:none}
+.mediaWait.retry{cursor:pointer;pointer-events:auto;text-decoration:underline;text-underline-offset:3px}
+
