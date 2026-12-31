@@ -12,5 +12,6 @@ window.person = {
   "wechatQr":"v2/wechat-qr.png",
   "sharePoster":"v2/share-card.jpg",
   "shareCover":"v2/share-cover.jpg",
+  "featureFilm":{"id":105,"title":"这一声，来自中国","time":"02:19","at":57.28,"desc":"从一个单词，到白鹤与龙舟的故事。馨文出镜与部分场景由 AI 创作，舞台发言保留现场原声。","src":"v2/v105.mp4","image":"v2/small/voice-cn.webp"},
   "sample":true
 };

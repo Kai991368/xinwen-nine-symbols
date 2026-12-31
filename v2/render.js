@@ -14,10 +14,29 @@ if(!sample)document.documentElement.classList.add("individual");
 if(!sample&&!X.reading)document.documentElement.classList.add("singlePhoto");
 if((X.given||X.name).length>3)document.documentElement.classList.add("longName");
 const storyItems=originalStory?movies.filter(m=>m.id<=3):customFirst.map((m,i)=>({...m,id:201+i,at:0,topic:m.topic??0}));
-const allClips=[...storyItems,...movies.filter(m=>m.id>3)];
+
 const mediaPath=m=>m.src||(m.id<=3?'media/story'+m.id+'.mp4':[5,9,101,104].includes(m.id)?'v2/v'+m.id+'.mp4':'media/v'+m.id+'.mp4');
 const coverPath=m=>m.image||thumb(m.poster);
 const timecode=s=>d2(Math.floor(s/60))+':'+d2(Math.floor(s%60));
+const featured=sample&&X.featureFilm&&X.featureFilm.id===105?X.featureFilm:null;
+const allClips=[...storyItems,...(featured?[featured]:[]),...movies.filter(m=>m.id>3)];
+const featureHome=featured?`<button id="heroFilm" class="heroFilm" type="button" data-play="${featured.id}" aria-haspopup="dialog" aria-label="播放九个符号品牌形象片《${esc(featured.title)}》，2分19秒">
+<span class="premiereTop"><span>品牌形象片</span><i></i><time>${featured.time}</time></span>
+<span class="premiereStill"><img src="${esc(featured.image)}" width="1024" height="576" alt="${esc(featured.title)}" decoding="async"><span class="cinemaPlay">${icon('play')}</span></span>
+<span class="premiereName">${esc(featured.title)}</span>
+</button>`:'';
+const featureReel=featured?`<article class="featureReel" id="voice" aria-labelledby="featureTitle">
+<button type="button" class="screen filmCover" aria-label="从头播放《${esc(featured.title)}》" data-play="${featured.id}" aria-haspopup="dialog">
+<img src="${esc(featured.image)}" width="1024" height="576" alt="${esc(featured.title)}" loading="lazy" decoding="async">
+<span class="cinemaPlay">${icon('play')}</span><time>${featured.time}</time></button>
+<div class="reelCopy"><div class="featureBy">九个符号形象片<i></i>馨文出镜 · AI 创作</div>
+<h3 id="featureTitle">${esc(featured.title)}</h3>
+<p>一支话筒，能把讲台上的声音送到最后一排。我们想做的，是让最后一排的声音也能被世界听见。</p>
+<div class="voiceChapters" aria-label="从指定片段开始观看">
+${[[27.4,'读一读 love 和 China'],[57.28,'绘本里的白鹤，妈妈的绣品'],[111.24,'端午，家门前的龙舟']].map(([sec,word])=>`<button type="button" class="${sec===featured.at?'highlight ':''}voiceCue" aria-label="从${timecode(sec)}开始看，${word}" data-play="${featured.id}" data-at="${sec}">${icon('play')}<time>${timecode(sec)}</time><span>${word}</span></button>`).join('')}
+</div></div>
+</article>`:'';
+
 const query=new URL(location.href), firstPerson=topics.find(t=>t.id===location.hash.slice(1)||t.id===query.searchParams.get('for'));
 let chosen=firstPerson||topics[0], currentPath=chosen.id, picked=chosen.pick;
 const talk=(text,t=chosen,cl='gold',q=t.pick)=>`<button class="button ${cl}" data-talk="${t.id}" data-index="${q}">${icon('chat')}${esc(text)}</button>`;
@@ -73,11 +92,12 @@ ${shareEntry(true)}
 <main>
 <section id="home" class="dark">
 <img class="portrait" fetchpriority="high" src="${esc(X.portrait)}" alt="${given}的个人形象${sample?'，AI 辅助创作':''}">
-${fineLines}<div class="wrap hero">
+${fineLines}<div class="wrap hero${featured?' heroWithFilm':''}">
 <div class="kicker">${signatureMark}${role}</div>
 <h1><span>你好，我是</span><em>${given}</em></h1>
 <div class="slogan">让英语像汉语拼音一样简单</div>
 <p id="heroIntro">${heroIntro(firstPerson)}</p>
+${featureHome}
 <div id="heroLinks" class="actions">${heroPlay(firstPerson)}<a href="#${firstPerson?'start':'brand'}" class="button outline">${firstPerson?firstPerson.short:'走进九个符号'}${icon('arr')}</a></div>
 </div></section>
 <div class="directory"><div class="wrap fast">
@@ -226,7 +246,8 @@ return `<article class="movie">
 <button class="highlight" data-play="${m.id}" data-at="${m.at}" aria-label="从${timecode(m.at)}看${m.title}">${icon('moment')}从 ${timecode(m.at)} 看亮点${icon('arr')}</button></article>`;
 }
 const film=`<section id="film" class="dark theater"><div class="wrap section">
-${heading(10,'品牌影像馆','听听现场的声音','伙伴的讲述、品牌的由来、产品的用法和孩子的表达，分成四组。点画面从头播放，点时间直接跳到我为你选的那一段。')}
+${heading(10,'品牌影像馆','听听现场的声音',featured?'先看形象片，再从大会现场、品牌故事、产品演示和学习片段里，挑你感兴趣的看。点时间可以直接跳到那一段。':'伙伴的讲述、品牌的由来、产品的用法和孩子的表达，分成四组。点画面从头播放，点时间直接跳到我为你选的那一段。')}
+${featureReel}
 <div class="jump">${program.map(([l,h,ids],i)=>`<a href="#reel${i}">${l}<b>${ids.length}</b></a>`).join('')}${storyItems.length?`<a href="#story">个人短片<b>${storyItems.length}</b></a>`:''}</div>
 ${storyItems.length?`<div class="filmShort">${storyItems.map(m=>`<button data-play="${m.id}"><img loading="lazy" src="${esc(coverPath(m))}" alt=""><span><small>${given}的放映室 · ${esc(m.time)}</small><b>${esc(m.title)}</b></span>${icon('play')}</button>`).join('')}</div>`:''}
 ${program.map(([l,h,ids],i)=>`<section class="reel" id="reel${i}"><div class="overline">${d2(i+1)}　/　${l}</div><h3>${h}</h3><div class="movies count${ids.length}">${ids.map(id=>filmCard(movie(id))).join('')}</div></section>`).join('')}

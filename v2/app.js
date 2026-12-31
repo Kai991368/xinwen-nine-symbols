@@ -89,13 +89,13 @@ function menu(){
 }
 function playClip(id,at=0,context=null,from=null){
  const m=allClips.find(m=>m.id==id);if(!m)return;
- const t=context||topics[m.topic]||chosen;
+ const t=m===featured?chosen:(context||topics[m.topic]||chosen);
  const cue=Number(at)||0;
  show('player dark'+(m.id<=3||m.vertical?' vertical':''),`<div class="movieTop panelTitle"><h3 id="dialogTitle">${esc(m.title)}</h3>${dismiss}</div>
  <div class="videoBox"><video playsinline webkit-playsinline controls controlslist="nodownload" preload="metadata" poster="${esc(coverPath(m))}" aria-label="${esc(m.title)}"></video><span class="mediaWait clipWait" hidden role="status">正在载入影片…</span></div>
- <div class="videoNote"><div><p>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
+ <div class="videoNote"><div><p${m===featured?' class="featureNote"':''}>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
  <div class="seeker">${from?`<button data-group="gallery" data-key="${from}">${icon('arr','left')}回到照片</button>`:''}<button data-seek="0">${icon('play')}从头看</button>${(m.at||cue||words.find(w=>w.id===m.id))?`<button data-seek="${cue||m.at||words.find(w=>w.id===m.id).at}">${icon('moment')}${timecode(cue||m.at||words.find(w=>w.id===m.id).at)} 看亮点</button>`:''}</div></div>
- ${talk(t.cta,t,'gold')}</div>`);
+ ${talk(m===featured?'和'+(X.given||X.name)+'聊聊':t.cta,t,'gold')}</div>`);
  const v=$('video',panel);v.volume=.75;
  const hint=$('.clipWait',panel);
  let delay;
@@ -105,6 +105,13 @@ function playClip(id,at=0,context=null,from=null){
  for(const ev of ['playing','canplay','pause','ended','error','emptied'])v.addEventListener(ev,stopHint);
  v.addEventListener('error',()=>{if(v.isConnected&&v.hasAttribute('src'))$('.videoNote p').textContent='影片暂时无法播放，请检查网络连接后重试。'},{once:true});
  v.addEventListener('loadedmetadata',()=>{if(cue&&v.isConnected)v.currentTime=Math.min(v.duration-.2,cue)},{once:true});
+ if(m===featured){
+  const marker=$('.seeker [data-seek]:last-child',panel);
+  if(marker&&Number(marker.dataset.seek)>0){
+   const cueAt=Number(marker.dataset.seek);
+   marker.innerHTML=icon('moment')+timecode(cueAt)+' '+(cueAt>100?'端午龙舟':cueAt>50?'白鹤与绣品':'符号标音');
+  }
+ }
  v.src=mediaPath(m);v.play().catch(()=>{});
 }
 function photo(group,key){
