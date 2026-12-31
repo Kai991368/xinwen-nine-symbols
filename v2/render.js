@@ -242,13 +242,42 @@ ${heading(12,'见面之前','你可能也想问','家里怎么试，做这份事
 <div class="qaGrid">${topics.map(t=>`<article id="faq-${t.id}"><h3>${t.short}</h3>${t.questions.map(([q,a,txt],idx)=>`<details><summary>${q}</summary><p>${a}</p>${talk('接着问'+(X.given||X.name),t,'quiet',idx)}</details>`).join('')}</article>`).join('')}</div></section>`;
 function closerText(t){
  return t.id!=='family'?t.ask:esc(X.invitation||'你挑一页，我陪你找读音的线索。').replace('你挑一页，我陪你找读音的线索。','你挑一页，<br>我陪你找读音的线索。');
+}const contactInfo=(()=>{
+ const wechat=String(X.wechat||'').trim(),number=String(X.phone||'').trim();
+ const phone=/^\+?[\d -]{7,18}$/.test(number)?number:'';
+ const approved=String(X.wechatQr||'');
+ const source=/^(?:people\/[a-z0-9-]+\/|v2\/)[a-z0-9_-]+\.(png|webp|jpe?g)$/i.test(approved)?approved:'';
+ const preview=sample&&!wechat&&!phone&&!source&&!!X.demoContact;
+ const qr=preview?String(X.demoContact.qr):source;
+ return {wechat,phone,preview,qr,number:preview?String(X.demoContact.number):phone,has:!!(wechat||phone||qr||preview)};
+})();
+const cardPhone=`<svg class="cardPhone" aria-hidden="true" viewBox="0 0 24 24"><path d="M6.1 3.5h2l1.8 4.9-2.2 2.2a15.8 15.8 0 0 0 5.7 5.7l2.2-2.2 4.9 1.8v2c0 1.7-1.2 2.7-2.8 2.5A17.6 17.6 0 0 1 3.6 6.3C3.4 4.7 4.4 3.5 6.1 3.5Z"/></svg>`;
+function identityCard(inPanel=false,arrived=false){
+ const {preview,qr,number,phone,wechat,has}=contactInfo;
+ if(!has)return '';
+ const showCode=qr&&!arrived;
+ const mode=inPanel?'isInset':'isEnd';
+ const label=preview?'咨询名片码':'微信二维码';
+ const stamp=preview?'扫码打开咨询名片':'扫码添加微信';
+ const contactPhone=number?`<div class="cardNum"><span class="cardLabel">${cardPhone}咨询电话${preview?'<i class="exampleTag">示例</i>':''}</span>
+ ${preview?`<strong class="cardDigits" aria-label="示例电话，不能拨打">${esc(number)}</strong>`:`<a class="cardDigits" href="tel:${phone.replace(/[ -]/g,'')}" aria-label="拨打${given}的电话 ${esc(number)}">${esc(number)}</a>`}</div>`:'';
+ const idLine=wechat?`<div class="cardWe">${icon('chat')} 微信号 <strong>${esc(wechat)}</strong><button type="button" class="accountCopy" ${inPanel?'id="copyAccount"':'data-wecopy'}>${icon('copy')}复制</button></div>`:'';
+ return `<div class="identityCard ${mode}${showCode?' withCode':''}${preview?' previewNumber':''}" ${inPanel?'':'id="contact-card"'} role="region" aria-label="${given}的联系方式">
+ <div class="personData"><div class="personHeading"><b>${who}</b><span>${role}</span></div>
+ ${contactPhone}${idLine}
+ ${preview?`<div class="cardNote">${inPanel?'示例号码，暂不支持拨打。':'电话仅供展示。可以把咨询内容复制到微信，发给我。'}</div>`:''}
+ ${!inPanel?`<div class="cardButtons"><button class="button gold" data-talk="current">${icon('chat')}写一句咨询</button>${phone?`<a class="button outline" href="tel:${phone.replace(/[ -]/g,'')}">${cardPhone}拨打电话</a>`:''}</div><div class="cardFeedback" role="status"></div>`:''}
+ </div>
+ ${showCode?`<button type="button" class="qrThumb" data-card-qr aria-label="放大查看${given}的${label}" aria-haspopup="dialog"><span class="qrFrame"><img src="${esc(qr)}" alt="${given}的${label}" width="180" height="180" ${inPanel?'':'loading="lazy"'}></span><span class="qrText">${inPanel?(preview?'咨询名片':'添加微信'):stamp} ${icon('zoom')}</span></button>`:''}
+ </div>`;
 }
+
 const closePage=`<section id="connect" class="dark">
 ${X.reading?`<img src="${esc(X.reading)}" loading="lazy" class="reading" alt="${given}${sample?'在书桌旁，AI 辅助创作':''}">`:`<img class="seal" src="v2/mark.webp" loading="lazy" alt="">`}
 <div class="wrap closer"><div class="kicker"><i></i>${who}　/　${role}</div>
 <h2 id="lastHeading">${closerText(chosen)}</h2><p>${esc(X.bio)}</p><div class="actions">${talk('和'+(X.given||X.name)+'聊聊',chosen)}<a href="#start" class="button outline">换个话题${icon('arr')}</a></div>
 </div></section></main>
-<footer class="dark"><div class="wrap"><div class="foot"><div class="logo"><img src="media/logo.png" alt="九个符号 Nine Symbols"></div><a href="#home">回到开头${icon('arr','up')}</a></div>
+<footer class="dark"><div class="wrap">${identityCard()}<div class="foot"><div class="logo"><img src="media/logo.png" alt="九个符号 Nine Symbols"></div><a href="#home">回到开头${icon('arr','up')}</a></div>
 <p>${who} · ${role}个人介绍${sample?'样板':''}。企业与产品资料来自湖南数播科技有限公司介绍、企业宣传册、证书和活动影像。${sample?'人物主视觉与四个话题配图含 AI 创作。':''}具体体验和合作安排请与本人核对。</p></div>
 </footer>
 <div class="dock" hidden><button data-menu aria-haspopup="dialog">${icon('dots')}目录</button><span id="locationText">体验与合作</span><button data-talk="current">${icon('chat')}<span id="dockText">问${given}</span></button></div>`;

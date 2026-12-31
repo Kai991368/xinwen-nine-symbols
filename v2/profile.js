@@ -9,5 +9,6 @@ window.person = {
   "wechat":"",
   "phone":"",
   "publicBase":"https://kai991368.github.io/xinwen-nine-symbols/",
+  "demoContact":{"number":"100 0000 8888","qr":"v2/card-qr.png"},
   "sample":true
 };

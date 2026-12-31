@@ -536,3 +536,134 @@ footer p{line-height:1.85}
 }
 @media(max-width:360px){.gallery .jump a{padding:4px 1px}.pathProof{gap:6px}}
 
+/* 联系名片 · 页尾与咨询弹窗统一 */
+.identityCard{display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate;overflow:hidden;align-items:center;color:#fffaf0;background:linear-gradient(112deg,#0b273b,#163e4b);border:1px solid #e4c58b63;box-shadow:0 12px 36px #02111e12;border-radius:17px}
+.identityCard:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 43% 135% at 95% 134%,transparent 79%,#ffedbf0c 79.4%,transparent 82%,#ffedbf0b 85%,transparent 85.8%,transparent 89%,#ffedbf10 89.6%,transparent 90%),radial-gradient(ellipse at 92% 30%,#89b9ba12,transparent 54%)}
+.identityCard.withCode{grid-template-columns:minmax(0,1fr) max-content}
+.isEnd{margin:2px 0 41px;gap:30px;padding:clamp(27px,3vw,41px) clamp(32px,4.8vw,72px);box-shadow:inset 0 0 55px #a9c7ca07}
+.isEnd.withCode{grid-template-columns:minmax(0,1fr) minmax(155px,23%)}
+.personData{display:flex;flex-direction:column;align-items:flex-start;line-height:1.5}
+.personHeading{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:0 0 18px}
+.personHeading b{font-weight:500;font-family:var(--serif);font-size:clamp(26px,2.1vw,36px);line-height:1.35;letter-spacing:.07em;color:#fffdf7}
+.personHeading span{display:inline-flex;align-items:center;color:#ffdfac;font-size:15px;letter-spacing:.075em}
+.personHeading span:before{content:'';width:1px;height:1em;margin-right:15px;background:#e4c59670}
+.cardNum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px}
+.cardLabel{display:inline-flex;align-items:center;gap:8px;color:#fff6e5;font-size:15px;font-weight:500;letter-spacing:.04em}
+.cardPhone{width:1.32em;height:1.32em;color:#f6d59b}
+.exampleTag{font:400 12px/1.34 var(--sans);color:#f6d9a3;padding:2px 6px;border-radius:4px;border:1px solid #e5c07f70;letter-spacing:.04em}
+.cardDigits{display:block;font:normal clamp(31px,2.8vw,41px)/1.25 Georgia,'Times New Roman',serif;color:#ffe0a9;letter-spacing:.034em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.previewNumber .cardDigits{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+a.cardDigits{text-decoration:underline;text-decoration-color:#f5da9d61;text-decoration-thickness:1px}
+.cardNote,.cardFeedback{color:#d1dee3;font-size:14px;line-height:1.7;margin-top:10px}
+.cardFeedback:empty{display:none}
+.cardWe{display:flex;align-items:center;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere;max-width:100%;font-size:15px;margin-top:6px}
+.cardWe svg{width:18px;height:18px;color:var(--gold)}
+.cardWe strong{font-size:17px;font-weight:500;color:var(--gold);letter-spacing:.03em;overflow-wrap:anywhere}
+.accountCopy{border:1px solid #ecc98e66;border-radius:6px;color:#fff0dc;padding:6px 10px;display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:1.25}
+.accountCopy svg{width:15px;height:15px}
+.accountManual{background:#fffbf5;color:#102736;padding:7px 10px;margin-top:8px;max-width:100%;min-width:70%}
+.cardButtons{display:flex;flex-wrap:wrap;gap:12px;margin-top:21px}
+.cardButtons .button{min-height:45px;padding:0 22px;font-size:15px}
+.qrThumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;justify-self:center;line-height:1.5;color:#ffebca}
+.qrFrame{display:block;width:158px;height:158px;box-shadow:0 10px 25px #020e1e28,0 0 0 1px #edd9ad57;border-radius:11px;overflow:hidden;background:white}
+.qrFrame img,.largeQr img{display:block;object-fit:contain;width:100%;height:100%;background:white;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.qrText{font-size:14px;letter-spacing:.02em;display:inline-flex;align-items:center;gap:6px;line-height:1.6}
+.qrText svg{width:1.1em;height:1.1em;stroke-width:1.5}
+.contactBox.hasCard{width:min(548px,94vw);max-height:94vh;max-height:94dvh}
+.contactBox.hasCard .paperPad{padding:18px 25px 21px}
+.contactBox.hasCard .panelTitle h3,.contactZoom .panelTitle h3{font-family:var(--display);font-weight:580;letter-spacing:.035em;font-size:24px;line-height:1.4}
+.isInset{padding:18px 21px;gap:14px;margin-top:13px;border-radius:12px;background:linear-gradient(115deg,#0a2335,#15384c 60%,#184251);box-shadow:none}
+.isInset .personHeading{gap:8px;margin:0 0 11px}
+.isInset .personHeading b{font:500 21px/1.3 var(--sans);letter-spacing:.035em}
+.isInset .personHeading span{font-size:13px;letter-spacing:.025em}
+.isInset .personHeading span:before{margin-right:8px}
+.isInset .cardNum{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.isInset .cardLabel{font-size:13px;gap:6px}
+.isInset .cardDigits{font-size:26px;letter-spacing:.02em}
+.isInset .cardNote{margin-top:5px;font-size:12px;line-height:1.63;max-width:23em}
+.isInset .qrThumb{gap:5px}
+.isInset .qrFrame{width:108px;height:108px;border-radius:8px}
+.isInset .qrText{font-size:12.5px;gap:5px}
+.isInset .cardWe{gap:5px;font-size:13px}.isInset .cardWe strong{font-size:15px}
+.isInset .exampleTag{font-size:11px;padding:1px 5px}
+.contactBox.hasCard .chatTopics{margin:18px 0 9px}
+.contactBox.hasCard .chatQ{margin:7px 0 14px}
+.contactBox.hasCard .chatQ button{padding-block:8px}
+.contactBox.hasCard textarea{margin:9px 0 13px;min-height:75px;line-height:1.6;padding:10px 12px}
+.hasCard .contactHint{margin-top:10px;font-size:13px;line-height:1.65}
+.hasCard #copyMessage{flex:1}
+.contactZoom{width:min(435px,92vw)}
+.contactZoom .paperPad{padding:20px 24px 25px}
+.focusCard{text-align:center;display:flex;flex-direction:column;align-items:center}
+.largeQr{width:min(290px,70vw,51vh);aspect-ratio:1;padding:0;margin:16px auto 18px;background:white;box-shadow:0 0 0 1px #ddc5988f,0 5px 24px #1234490b;overflow:hidden;border-radius:12px}
+.focusCard>b{font-size:18px;letter-spacing:.025em}
+.focusCard p{font-size:14px;line-height:1.6;margin-top:6px}
+.qrActions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:23px}
+.qrActions .button{font-size:15px;padding-inline:20px;min-height:46px}
+@media(max-width:970px){
+ .isEnd .cardNum{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+ .isEnd{gap:15px;padding:26px 30px}
+ .isEnd .qrFrame{width:144px;height:144px}
+ .isEnd .personHeading{margin-bottom:14px;gap:10px}
+ .isEnd .personHeading span{font-size:14px}.isEnd .personHeading span:before{margin-right:10px}
+ .isEnd .cardNote{font-size:13px}
+}
+@media(max-width:610px){
+ footer{padding-top:23px}
+ .isEnd{padding:19px 17px;border-radius:13px;margin-bottom:28px}
+ .isEnd.withCode{grid-template-columns:minmax(0,1fr) max-content;gap:12px}
+ .isEnd .personHeading{align-items:flex-start;flex-direction:column;gap:5px;margin:0 0 14px}
+ .isEnd .personHeading b{font-size:24px;letter-spacing:.075em}
+ .isEnd .personHeading span{font-size:12.5px;letter-spacing:.04em}.isEnd .personHeading span:before{display:none}
+ .isEnd .cardDigits{font-size:clamp(20px,5.84vw,29px);letter-spacing:.01em}
+ .isEnd .cardLabel{font-size:13px;gap:5px}.isEnd .exampleTag{font-size:11px;padding:1px 4px}
+ .isEnd .qrThumb{gap:6px}.isEnd .qrFrame{width:clamp(108px,29vw,135px);height:auto;aspect-ratio:1;border-radius:8px}
+ .isEnd .qrText{font-size:11.5px;letter-spacing:0;gap:3px}
+ .isEnd .cardNote{font-size:12px;line-height:1.68;margin-top:6px}
+ .isEnd .cardButtons{margin-top:12px;gap:6px}
+ .isEnd .cardButtons .button{font-size:13px;min-height:39px;padding-inline:14px}
+ .isEnd .cardWe{font-size:12px;gap:4px}.isEnd .cardWe strong{font-size:15px}
+ .contactBox.hasCard .paperPad{padding:14px 16px max(17px,env(safe-area-inset-bottom))}
+ .contactBox.hasCard .panelTitle h3,.contactZoom .panelTitle h3{font-size:22px}
+ .isInset{padding:14px;gap:11px;margin-top:10px}
+ .isInset .personHeading{flex-direction:column;align-items:flex-start;gap:3px;margin-bottom:9px}
+ .isInset .personHeading b{font-size:20px}.isInset .personHeading span{font-size:12px;letter-spacing:.035em}
+ .isInset .personHeading span:before{display:none}
+ .isInset .cardDigits{font-size:clamp(20px,5.64vw,26px);letter-spacing:0}
+ .isInset .qrFrame{width:clamp(108px,27.7vw,135px);height:auto;aspect-ratio:1}
+ .isInset .cardWe strong{font-size:14px}.isInset .cardNote{font-size:12px;line-height:1.56}
+ .hasCard .contactHint{font-size:12.5px}
+ .contactBox.hasCard .chatTopics{margin:14px 0 7px}
+ .contactBox.hasCard .chatQ{margin-bottom:12px}
+ .contactBox.hasCard .chatQ button{min-height:37px;padding-block:7px}
+ .contactZoom .paperPad{padding:16px 17px 22px}
+ .focusCard p{font-size:13px}
+ .qrActions{margin-top:17px;gap:9px}.qrActions .button{font-size:14px;padding-inline:15px}
+}
+@media(max-width:365px){
+ .isEnd{padding:15px 12px}.isEnd.withCode,.isInset{gap:9px}
+ .isEnd .qrFrame{width:108px}.isEnd .qrText{font-size:11px}
+ .isEnd .qrText svg{display:none}
+ .isEnd .cardDigits,.isInset .cardDigits{font-size:19px}
+ .isInset{padding:12px 10px}.isInset .qrFrame{width:clamp(90px,28.125vw,108px)}
+ .isInset .cardLabel,.isEnd .cardLabel{font-size:12px}
+ .contactBox.hasCard .paperPad{padding:12px 13px 15px}
+ .contactBox.hasCard .panelTitle h3,.contactZoom .panelTitle h3{font-size:20px}
+ .contactBox.hasCard textarea{font-size:15px}
+ .hasCard .contactActions .button{font-size:13px;padding-inline:12px}
+ .isInset .personHeading span,.isEnd .personHeading span{letter-spacing:0}
+}
+@media(hover:hover){.qrThumb:hover .qrText,.accountCopy:hover{color:white;text-decoration:underline}.qrThumb:hover .qrFrame{box-shadow:0 0 0 3px #e6c587aa}}
+
+
+@media(max-height:680px) and (max-width:610px){
+ .contactBox.hasCard .paperPad{padding:9px 13px 12px}
+ .contactBox.hasCard .isInset{padding-block:10px;margin-top:6px}
+ .contactBox.hasCard .chatTopics{margin:10px 0 5px}
+ .contactBox.hasCard .chatQ{margin:4px 0 8px}
+ .contactBox.hasCard .chatQ button{min-height:35px;padding:6px 0}
+ .contactBox.hasCard textarea{min-height:66px;padding-block:8px;margin-block:6px 10px}
+ .contactBox.hasCard .contactHint{margin:7px 0 0;font-size:12px}
+}
+.identityCard:not(.previewNumber) .cardDigits{white-space:normal;overflow-wrap:anywhere}
+

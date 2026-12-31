@@ -57,6 +57,11 @@ function show(mode,contents){
 }
 function hide(){
  if(!panel.open)return;
+ if(qrBack&&panel.classList.contains('contactZoom')){
+  const prior=qrBack;qrBack=null;promptBox(prior.subject,prior.index);
+  panel.scrollTop=prior.scroll;$('.qrThumb',panel)?.focus({preventScroll:true});return;
+ }
+ scannedCard=false;qrBack=null;
  const v=$('video',panel);if(v){v.pause();v.removeAttribute('src');v.load()}
  if(panel.close)panel.close();else panel.removeAttribute('open');
  panel.replaceChildren();document.documentElement.classList.remove('locked');
@@ -167,37 +172,49 @@ function scalePicture(cmd,x,y){
  stage.scrollTo(next===1?0:left,next===1?0:top);
  $('[data-zoom="-"]').disabled=next<=1;$('[data-zoom="+"]').disabled=next>=5;
  $('[data-zoom="0"]').textContent=next===1?'适应':next+'× 还原';
+}let scannedCard=false,qrBack=null;
+function enlargeContact(){
+ const fromTalk=panel.open&&panel.classList.contains('contactBox');
+ const {qr,preview}=contactInfo;if(!qr)return;
+ if(fromTalk){
+  const question=$('.chatQ [aria-pressed="true"]',panel);
+  qrBack={subject:topicFor(question.dataset.subject),index:Number(question.dataset.question),scroll:panel.scrollTop};
+ }else qrBack=null;
+ show('contactZoom',`<div class="paperPad"><div class="panelTitle"><h3 id="dialogTitle">${given}的${preview?'咨询名片':'微信二维码'}</h3>${dismiss}</div>
+ <div class="focusCard"><div class="largeQr"><img alt="${given}的${preview?'咨询名片码':'微信二维码'}" src="${esc(qr)}"></div>
+ <b>${preview?'扫码打开咨询名片':'扫码添加微信'}</b><p>可长按保存二维码，或用另一部手机扫一扫。</p>
+ <div class="qrActions"><a class="button border" href="${esc(qr)}" download="${given}-${preview?'咨询名片':'微信二维码'}.png">保存二维码</a>
+ <button type="button" class="button navy" ${fromTalk?'data-close':'data-talk="current"'}>${fromTalk?'返回咨询':'直接咨询'}${icon('arr')}</button></div></div></div>`);
 }
-
-
 function promptBox(t,idx=t.pick,focus=false){
- const id=t.id+'-'+idx;
- const account=String(X.wechat||'').trim(),tel=String(X.phone||'').trim();
- const direct=account||/^\+?[\d -]{7,18}$/.test(tel);
+ const id=t.id+'-'+idx,info=contactInfo;
  const content=savedMessages.get(id)??t.questions[idx][2];
- show('contactBox',`<div class="paperPad">
- <div class="panelTitle"><h3 id="dialogTitle">和${given}聊聊</h3>${dismiss}</div>
+ const hint=info.wechat||info.qr&&!info.preview?'复制后，在微信对话里粘贴并发送。':'复制后，回到原来的微信对话，粘贴发给我。';
+ show('contactBox'+(info.has?' hasCard':''),`<div class="paperPad">
+ <div class="panelTitle"><h3 id="dialogTitle">${scannedCard?given+'的咨询名片':'联系'+given}</h3>${dismiss}</div>
+ ${identityCard(true,scannedCard)}
  <div class="chatTopics">${topics.map(v=>`<button data-want="${v.id}" aria-pressed="${t===v}">${v.short}</button>`).join('')}</div>
  <div class="chatQ">${t.questions.map(([q],i)=>`<button data-question="${i}" data-subject="${t.id}" aria-pressed="${idx===i}">${icon('tick')}${q}</button>`).join('')}</div>
  <label for="message">给${given}的第一句话 <small>可以改成自己的话</small></label>
- <textarea rows="3" id="message" maxlength="600">${esc(content)}</textarea>
- <div class="contactActions"><button class="button navy" id="copyMessage">${icon('copy')}复制这句话</button>${direct&&account?`<button class="button border" id="copyAccount">复制微信号</button>`:''}${direct&&tel&&/^\+?[\d -]{7,18}$/.test(tel)?`<a class="button border" href="tel:${tel.replace(/[ -]/g,'')}">拨打电话</a>`:''}</div>
- <p class="contactHint" role="status">${direct?(account?'微信号 '+esc(account)+'。':'')+'复制后，请在微信对话里粘贴并发送。':'复制后，回到分享这张名片的微信对话，粘贴发给我。'}</p>
+ <textarea rows="2" id="message" maxlength="600">${esc(content)}</textarea>
+ <div class="contactActions"><button class="button navy" id="copyMessage">${icon('copy')}复制这句话</button>${info.phone?`<a class="button border" href="tel:${info.phone.replace(/[ -]/g,'')}">${cardPhone}拨打电话</a>`:''}${scannedCard?`<button class="button border" data-close>浏览主页${icon('arr')}</button>`:''}</div>
+ <p class="contactHint" role="status">${hint}</p>
  </div>`);
  const input=$('#message');
  input.addEventListener('input',()=>{savedMessages.set(id,input.value);$('#copyMessage').disabled=!input.value.trim()});
  $('#copyMessage').disabled=!input.value.trim();
  $('#copyMessage').onclick=()=>copyTo(input.value.trim(),input,'这句话已复制。请回到微信对话里粘贴发送。');
- if(account)$('#copyAccount').onclick=()=>copyTo(account,null,'微信号已复制。请在微信里搜索添加。');
+ if(info.wechat)$('#copyAccount').onclick=()=>copyTo(info.wechat,null,'微信号已复制。请在微信里搜索添加。');
  if(focus)$('[data-question][aria-pressed=true]').focus({preventScroll:true});
 }
+
 async function copyTo(value,src,message){
- const tip=$('.contactHint');let done=false;
+ const tip=panel.open?$('.contactHint',panel):$('.cardFeedback');let done=false;
  if(!value)return;
  try{await navigator.clipboard.writeText(value);done=true}catch{}
  if(!done){
   const fallback=src||document.createElement('textarea');
-  if(!src){fallback.value=value;tip.before(fallback)}
+  if(!src){if(!tip)return;tip.parentElement.querySelector('.accountManual')?.remove();fallback.className='accountManual';fallback.value=value;fallback.readOnly=true;fallback.setAttribute('aria-label','长按复制微信号');tip.before(fallback)}
   fallback.focus();fallback.select();fallback.setSelectionRange(0,value.length);
   try{done=document.execCommand('copy')}catch{}
   if(done&&!src)fallback.remove();
@@ -211,6 +228,8 @@ document.addEventListener('click',event=>{
  if('close' in d)hide();
  else if('menu' in d)menu();
  else if('sources' in d)leaderSources();
+ else if('cardQr' in d)enlargeContact();
+ else if('wecopy' in d)copyTo(contactInfo.wechat,null,'微信号已复制。请在微信里搜索添加。');
  else if(d.route){if(panel.open)hide();selectPath(topicFor(d.route),true)}
  else if(d.play){const t=el.closest('#pathPanel,#heroLinks')?chosen:null;playClip(+d.play,+d.at||0,t,d.from)}
  else if('seek' in d){const v=$('video',panel);if(v){v.currentTime=+d.seek;v.play().catch(()=>{})}}
@@ -232,3 +251,8 @@ document.addEventListener('keydown',e=>{
 if(location.hash&&!firstPerson){const hash=document.getElementById(location.hash.slice(1));if(hash)requestAnimationFrame(()=>hash.scrollIntoView({behavior:'instant'}))}
 watch();
 
+
+if(contactInfo.preview&&query.searchParams.get('card')==='1'&&!location.hash){
+ scannedCard=true;
+ promptBox(chosen);
+}
