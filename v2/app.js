@@ -172,32 +172,81 @@ function scalePicture(cmd,x,y){
  stage.scrollTo(next===1?0:left,next===1?0:top);
  $('[data-zoom="-"]').disabled=next<=1;$('[data-zoom="+"]').disabled=next>=5;
  $('[data-zoom="0"]').textContent=next===1?'适应':next+'× 还原';
-}let scannedCard=false,qrBack=null;
+}
+function sharePanel(){
+ if(!posterPath)return;
+ const wx=/MicroMessenger/i.test(navigator.userAgent);
+ const data={title:X.name+' · '+X.role,text:'跟'+X.given+'走进九个符号，看看课堂和门店，试着读一个新单词。',url:X.publicBase};
+ const native=!wx && window.isSecureContext && typeof navigator.share==='function' && (!navigator.canShare||navigator.canShare(data));
+ const label=given+'微信分享名片.jpg';
+ const allowFile=native&&typeof navigator.canShare==='function'&&typeof File==='function'&&/^https?:$/.test(location.protocol);
+ const hint=wx?'发图片，长按名片选择转发或保存。发网页，点微信右上角「…」再选「发送给朋友」。':'把这张图发给朋友，长按图中二维码就能打开主页。';
+ show('shareDialog',`<div class="paperPad">
+ <div class="panelTitle"><h3 id="dialogTitle">分享${given}的主页</h3>${dismiss}</div>
+ <img class="shareImage" src="${esc(posterPath)}" width="1080" height="1520" alt="${given}的分享名片，长按图中二维码打开个人主页">
+ <p class="shareTip" role="status">${hint}</p>
+ <div class="sendActions">
+ ${allowFile?`<button type="button" class="button navy" data-send-photo hidden>${shareIcon}分享图片</button>`:''}
+ ${wx?`<a class="button navy" href="${esc(posterPath)}" target="_blank" rel="noopener">查看原图${icon('zoom')}</a>`:`<a class="button navy" href="${esc(posterPath)}" download="${label}">${saveIcon}保存分享图</a>`}
+ ${native?`<button type="button" class="button border" data-native-share>${shareIcon}分享网页</button>`:`<button type="button" class="button border" data-close>浏览主页${icon('arr')}</button>`}
+ </div></div>`);
+ const hintNode=$('.shareTip',panel),img=$('.shareImage',panel);
+ img.addEventListener('error',()=>{hintNode.textContent='图片加载失败，请稍后重试。也可在微信内打开主页，点右上角「…」发送给朋友。'},{once:true});
+ if(allowFile){
+  const send=$('[data-send-photo]',panel),save=$('[download]',panel);
+  img.decode().then(async()=>{
+   if(!send.isConnected)return;
+   const response=await fetch(img.currentSrc||img.src,{mode:'same-origin',credentials:'omit',cache:'force-cache'});
+   if(!response.ok||response.redirected)return;
+   const blob=await response.blob();
+   if(blob.type!=='image/jpeg'||!blob.size||blob.size>4*1024*1024)return;
+   const file={files:[new File([blob],label,{type:blob.type})]};
+   if(!send.isConnected||!navigator.canShare(file))return;
+   send.onclick=async()=>{
+    try{await navigator.share(file)}catch(e){if(e.name!=='AbortError')hintNode.textContent='系统未能分享图片，请点“保存图片”，再去微信选择这张名片。'}
+   };
+   send.hidden=false;save.className='button border';save.innerHTML=saveIcon+'保存图片';
+   send.parentElement.classList.add('canSendImage');
+  }).catch(()=>{});
+ }
+ if(native)$('[data-native-share]',panel).onclick=async()=>{
+  try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')hintNode.textContent='此浏览器暂时无法分享网页。请保存上方名片，用微信发给朋友。'}
+ };
+}
+function normalizeEntry(){
+ try{
+  const normal=new URL(location.href);
+  normal.searchParams.delete('share');normal.searchParams.delete('card');
+  history.replaceState(null,'',normal.href);
+ }catch{}
+}
+
+let scannedCard=false,qrBack=null;
 function enlargeContact(){
  const fromTalk=panel.open&&panel.classList.contains('contactBox');
- const {qr,preview}=contactInfo;if(!qr)return;
+ const {qr}=contactInfo;if(!qr)return;
  if(fromTalk){
   const question=$('.chatQ [aria-pressed="true"]',panel);
   qrBack={subject:topicFor(question.dataset.subject),index:Number(question.dataset.question),scroll:panel.scrollTop};
  }else qrBack=null;
- show('contactZoom',`<div class="paperPad"><div class="panelTitle"><h3 id="dialogTitle">${given}的${preview?'咨询名片':'微信二维码'}</h3>${dismiss}</div>
- <div class="focusCard"><div class="largeQr"><img alt="${given}的${preview?'咨询名片码':'微信二维码'}" src="${esc(qr)}"></div>
- <b>${preview?'扫码打开咨询名片':'扫码添加微信'}</b><p>可长按保存二维码，或用另一部手机扫一扫。</p>
- <div class="qrActions"><a class="button border" href="${esc(qr)}" download="${given}-${preview?'咨询名片':'微信二维码'}.png">保存二维码</a>
+ show('contactZoom',`<div class="paperPad"><div class="panelTitle"><h3 id="dialogTitle">${given}的微信二维码</h3>${dismiss}</div>
+ <div class="focusCard"><div class="largeQr"><img alt="${given}的微信二维码" src="${esc(qr)}"></div>
+ <b>微信扫一扫，添加${given}为好友</b><p>在微信里长按上方二维码，即可识别。</p>
+ <div class="qrActions"><a class="button border" href="${esc(qr)}" download="${given}-微信二维码.png">保存二维码</a>
  <button type="button" class="button navy" ${fromTalk?'data-close':'data-talk="current"'}>${fromTalk?'返回咨询':'直接咨询'}${icon('arr')}</button></div></div></div>`);
 }
 function promptBox(t,idx=t.pick,focus=false){
  const id=t.id+'-'+idx,info=contactInfo;
  const content=savedMessages.get(id)??t.questions[idx][2];
- const hint=info.wechat||info.qr&&!info.preview?'复制后，在微信对话里粘贴并发送。':'复制后，回到原来的微信对话，粘贴发给我。';
+ const hint=info.wechat||info.qr?'复制后，在微信对话里粘贴并发送。':'复制后，回到原来的微信对话，粘贴发给我。';
  show('contactBox'+(info.has?' hasCard':''),`<div class="paperPad">
  <div class="panelTitle"><h3 id="dialogTitle">${scannedCard?given+'的咨询名片':'联系'+given}</h3>${dismiss}</div>
- ${identityCard(true,scannedCard)}
+ ${identityCard(true)}
  <div class="chatTopics">${topics.map(v=>`<button data-want="${v.id}" aria-pressed="${t===v}">${v.short}</button>`).join('')}</div>
  <div class="chatQ">${t.questions.map(([q],i)=>`<button data-question="${i}" data-subject="${t.id}" aria-pressed="${idx===i}">${icon('tick')}${q}</button>`).join('')}</div>
  <label for="message">给${given}的第一句话 <small>可以改成自己的话</small></label>
  <textarea rows="2" id="message" maxlength="600">${esc(content)}</textarea>
- <div class="contactActions"><button class="button navy" id="copyMessage">${icon('copy')}复制这句话</button>${info.phone?`<a class="button border" href="tel:${info.phone.replace(/[ -]/g,'')}">${cardPhone}拨打电话</a>`:''}${scannedCard?`<button class="button border" data-close>浏览主页${icon('arr')}</button>`:''}</div>
+ <div class="contactActions${scannedCard?' isDirect':''}"><button class="button navy" id="copyMessage">${icon('copy')}${scannedCard?'复制咨询语':'复制这句话'}</button>${info.phone?`<a class="button border" href="tel:${info.phone.replace(/[ -]/g,'')}">${cardPhone}拨打电话</a>`:''}${scannedCard?`<button class="button border" data-close>浏览主页${icon('arr')}</button>`:''}</div>
  <p class="contactHint" role="status">${hint}</p>
  </div>`);
  const input=$('#message');
@@ -228,6 +277,7 @@ document.addEventListener('click',event=>{
  if('close' in d)hide();
  else if('menu' in d)menu();
  else if('sources' in d)leaderSources();
+ else if('share' in d)sharePanel();
  else if('cardQr' in d)enlargeContact();
  else if('wecopy' in d)copyTo(contactInfo.wechat,null,'微信号已复制。请在微信里搜索添加。');
  else if(d.route){if(panel.open)hide();selectPath(topicFor(d.route),true)}
@@ -252,7 +302,11 @@ if(location.hash&&!firstPerson){const hash=document.getElementById(location.hash
 watch();
 
 
-if(contactInfo.preview&&query.searchParams.get('card')==='1'&&!location.hash){
+if(contactInfo.has&&query.searchParams.get('card')==='1'&&!location.hash){
+ normalizeEntry();
  scannedCard=true;
  promptBox(chosen);
+}else if(posterPath&&query.searchParams.get('share')==='1'&&!location.hash){
+ normalizeEntry();
+ sharePanel();
 }

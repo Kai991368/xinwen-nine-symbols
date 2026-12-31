@@ -58,10 +58,16 @@ const indexIcon=id=>{
 const signatureMark=`<svg class="signatureMark" viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7h26m8-5 5 5-5 5-5-5z"/><circle cx="35" cy="7" r="1.1"/></svg>`;
 const fineLines=`<svg class="fineLines" viewBox="0 0 1120 100" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:6},(_,i)=>`<path d="M-10 ${43+i*7}C240 ${-46+i*16} 501 ${163-i*5} 801 ${73+i*4}S1060 ${6+i*11} 1130 ${7+i*13}"/>`).join('')}</svg>`;
 
+const posterPath=sample&&X.sharePoster==='v2/share-card.jpg'&&/^https:\/\/[^/?#]+\//.test(X.publicBase||'')?X.sharePoster:'';
+const shareIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5c1.2-6.6 3.9-10.3 10-10.3V4l7 7-7 7v-4.3c-4.2 0-7.3 1.5-10 4.8Z"/></svg>`;
+const saveIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>`;
+const shareEntry=header=>posterPath?`<button type="button" class="${header?'shareTop':'shareEnd'}" data-share aria-label="分享${given}的主页" aria-haspopup="dialog">${shareIcon}<span>${header?'分享':'分享名片'}</span></button>`:'';
+
 const hero=`<header id="bar"><div class="wrap top">
 <a href="#home" class="logo" aria-label="九个符号，回到首页"><img src="media/logo.png" alt="九个符号 Nine Symbols"></a>
 <nav aria-label="主要栏目">${chapters.filter(([id])=>chosenItems.includes(id)).map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</nav>
 <button data-talk="current" class="mini">${icon('chat')}联系${given}</button>
+${shareEntry(true)}
 <button data-menu class="menu" aria-label="全部栏目" aria-haspopup="dialog">${icon('dots')}</button>
 </div><div class="progress"></div></header>
 <main>
@@ -157,7 +163,8 @@ ${heading(2,'大型活动　/　湖南 · 长沙','全国合作伙伴峰会','20
 <button class="mainStage" data-play="7" data-at="72" aria-label="从 01:12 看全国合作伙伴峰会"><img loading="lazy" src="media/event7.jpg" alt="第二届全国合作伙伴峰会主会场"><span><i>${icon('play')}</i><b>峰会现场</b><small>从 01:12 看主舞台与台下嘉宾</small></span></button>
 <div class="eventsList">${[[6,'交流会 · 从签到到入席','event6'],[104,'话筒交到合作伙伴手中','shot104-4'],[10,'走上舞台的纪念时刻','shot10-44']].map(([id,title,k])=>`<button data-play="${id}">${img(k,title)}<span>${icon('play')}<b>${title}</b><small>${movie(id).time}</small></span></button>`).join('')}</div>
 <div class="filmnote"><span>主会场与历次交流、颁奖影像分别取材。峰会名称、时间据活动海报。</span>${link('album5','翻看峰会相册')}</div>
-</div></section>`;const leadership={
+</div></section>`;
+const leadership={
  team1:['数播集团董事长','在长沙的 SEE·遇见发布会上，Max 谈到他对九个符号的期待，希望这套注音方法也能帮助人们用两种语言交流。',play(7,'看 Max 峰会发言',63)],
  team6:['九个符号发明人','麦迪研究英语教育和语言学习二十年。他把读音、重音和不发音的线索，直接标在孩子眼前的单词上。',play(7,'看麦迪峰会发言',116)],
  team2:['数播核心团队成员','X 是首届数播嘉年华介绍的六位核心成员之一，职衔为 CDO。那时，九个符号已从双语平板走进手机。',link('milestones','看品牌发展历程')],
@@ -242,33 +249,29 @@ ${heading(12,'见面之前','你可能也想问','家里怎么试，做这份事
 <div class="qaGrid">${topics.map(t=>`<article id="faq-${t.id}"><h3>${t.short}</h3>${t.questions.map(([q,a,txt],idx)=>`<details><summary>${q}</summary><p>${a}</p>${talk('接着问'+(X.given||X.name),t,'quiet',idx)}</details>`).join('')}</article>`).join('')}</div></section>`;
 function closerText(t){
  return t.id!=='family'?t.ask:esc(X.invitation||'你挑一页，我陪你找读音的线索。').replace('你挑一页，我陪你找读音的线索。','你挑一页，<br>我陪你找读音的线索。');
-}const contactInfo=(()=>{
- const wechat=String(X.wechat||'').trim(),number=String(X.phone||'').trim();
- const phone=/^\+?[\d -]{7,18}$/.test(number)?number:'';
+}
+const contactInfo=(()=>{
+ const wechat=String(X.wechat||'').trim(),raw=String(X.phone||'').trim();
+ const phone=/^\+?[\d -]{7,18}$/.test(raw)?raw.replace(/[ -]/g,''):'';
+ const number=/^1\d{10}$/.test(phone)?phone.slice(0,3)+' '+phone.slice(3,7)+' '+phone.slice(7):raw;
  const approved=String(X.wechatQr||'');
- const source=/^(?:people\/[a-z0-9-]+\/|v2\/)[a-z0-9_-]+\.(png|webp|jpe?g)$/i.test(approved)?approved:'';
- const preview=sample&&!wechat&&!phone&&!source&&!!X.demoContact;
- const qr=preview?String(X.demoContact.qr):source;
- return {wechat,phone,preview,qr,number:preview?String(X.demoContact.number):phone,has:!!(wechat||phone||qr||preview)};
+ const qr=/^(?:people\/[a-z0-9-]+\/|v2\/)[a-z0-9_-]+\.(png|webp|jpe?g)$/i.test(approved)?approved:'';
+ return {wechat,phone,number,qr,has:!!(wechat||phone||qr)};
 })();
 const cardPhone=`<svg class="cardPhone" aria-hidden="true" viewBox="0 0 24 24"><path d="M6.1 3.5h2l1.8 4.9-2.2 2.2a15.8 15.8 0 0 0 5.7 5.7l2.2-2.2 4.9 1.8v2c0 1.7-1.2 2.7-2.8 2.5A17.6 17.6 0 0 1 3.6 6.3C3.4 4.7 4.4 3.5 6.1 3.5Z"/></svg>`;
-function identityCard(inPanel=false,arrived=false){
- const {preview,qr,number,phone,wechat,has}=contactInfo;
+function identityCard(inPanel=false){
+ const {qr,number,phone,wechat,has}=contactInfo;
  if(!has)return '';
- const showCode=qr&&!arrived;
  const mode=inPanel?'isInset':'isEnd';
- const label=preview?'咨询名片码':'微信二维码';
- const stamp=preview?'扫码打开咨询名片':'扫码添加微信';
- const contactPhone=number?`<div class="cardNum"><span class="cardLabel">${cardPhone}咨询电话${preview?'<i class="exampleTag">示例</i>':''}</span>
- ${preview?`<strong class="cardDigits" aria-label="示例电话，不能拨打">${esc(number)}</strong>`:`<a class="cardDigits" href="tel:${phone.replace(/[ -]/g,'')}" aria-label="拨打${given}的电话 ${esc(number)}">${esc(number)}</a>`}</div>`:'';
+ const contactPhone=phone?`<div class="cardNum"><span class="cardLabel">${cardPhone}咨询电话</span>
+ <a class="cardDigits" href="tel:${phone}" aria-label="拨打${given}的电话 ${esc(number)}">${esc(number)}</a></div>`:'';
  const idLine=wechat?`<div class="cardWe">${icon('chat')} 微信号 <strong>${esc(wechat)}</strong><button type="button" class="accountCopy" ${inPanel?'id="copyAccount"':'data-wecopy'}>${icon('copy')}复制</button></div>`:'';
- return `<div class="identityCard ${mode}${showCode?' withCode':''}${preview?' previewNumber':''}" ${inPanel?'':'id="contact-card"'} role="region" aria-label="${given}的联系方式">
+ return `<div class="identityCard ${mode}${qr?' withCode':''}" ${inPanel?'':'id="contact-card"'} role="region" aria-label="${given}的联系方式">
  <div class="personData"><div class="personHeading"><b>${who}</b><span>${role}</span></div>
  ${contactPhone}${idLine}
- ${preview?`<div class="cardNote">${inPanel?'示例号码，暂不支持拨打。':'电话仅供展示。可以把咨询内容复制到微信，发给我。'}</div>`:''}
- ${!inPanel?`<div class="cardButtons"><button class="button gold" data-talk="current">${icon('chat')}写一句咨询</button>${phone?`<a class="button outline" href="tel:${phone.replace(/[ -]/g,'')}">${cardPhone}拨打电话</a>`:''}</div><div class="cardFeedback" role="status"></div>`:''}
+ ${!inPanel?`<div class="cardButtons"><button class="button gold" data-talk="current">${icon('chat')}写一句咨询</button>${phone?`<a class="button outline" href="tel:${phone}">${cardPhone}拨打电话</a>`:''}</div><div class="cardFeedback" role="status"></div>`:''}
  </div>
- ${showCode?`<button type="button" class="qrThumb" data-card-qr aria-label="放大查看${given}的${label}" aria-haspopup="dialog"><span class="qrFrame"><img src="${esc(qr)}" alt="${given}的${label}" width="180" height="180" ${inPanel?'':'loading="lazy"'}></span><span class="qrText">${inPanel?(preview?'咨询名片':'添加微信'):stamp} ${icon('zoom')}</span></button>`:''}
+ ${qr?`<button type="button" class="qrThumb" data-card-qr aria-label="放大查看${given}的微信二维码" aria-haspopup="dialog"><span class="qrFrame"><img src="${esc(qr)}" alt="${given}的微信二维码" width="180" height="180" ${inPanel?'':'loading="lazy"'}></span><span class="qrText">${inPanel?'添加微信':'扫码添加微信'} ${icon('zoom')}</span></button>`:''}
  </div>`;
 }
 
@@ -277,7 +280,7 @@ ${X.reading?`<img src="${esc(X.reading)}" loading="lazy" class="reading" alt="${
 <div class="wrap closer"><div class="kicker"><i></i>${who}　/　${role}</div>
 <h2 id="lastHeading">${closerText(chosen)}</h2><p>${esc(X.bio)}</p><div class="actions">${talk('和'+(X.given||X.name)+'聊聊',chosen)}<a href="#start" class="button outline">换个话题${icon('arr')}</a></div>
 </div></section></main>
-<footer class="dark"><div class="wrap">${identityCard()}<div class="foot"><div class="logo"><img src="media/logo.png" alt="九个符号 Nine Symbols"></div><a href="#home">回到开头${icon('arr','up')}</a></div>
+<footer class="dark"><div class="wrap">${identityCard()}<div class="foot"><div class="logo"><img src="media/logo.png" alt="九个符号 Nine Symbols"></div>${shareEntry(false)}<a href="#home">回到开头${icon('arr','up')}</a></div>
 <p>${who} · ${role}个人介绍${sample?'样板':''}。企业与产品资料来自湖南数播科技有限公司介绍、企业宣传册、证书和活动影像。${sample?'人物主视觉与四个话题配图含 AI 创作。':''}具体体验和合作安排请与本人核对。</p></div>
 </footer>
 <div class="dock" hidden><button data-menu aria-haspopup="dialog">${icon('dots')}目录</button><span id="locationText">体验与合作</span><button data-talk="current">${icon('chat')}<span id="dockText">问${given}</span></button></div>`;
