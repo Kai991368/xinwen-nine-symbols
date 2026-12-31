@@ -20,11 +20,6 @@ const coverPath=m=>m.image||thumb(m.poster);
 const timecode=s=>d2(Math.floor(s/60))+':'+d2(Math.floor(s%60));
 const featured=sample&&X.featureFilm&&X.featureFilm.id===105?X.featureFilm:null;
 const allClips=[...storyItems,...(featured?[featured]:[]),...movies.filter(m=>m.id>3)];
-const featureHome=featured?`<button id="heroFilm" class="heroFilm" type="button" data-play="${featured.id}" aria-haspopup="dialog" aria-label="播放九个符号品牌形象片《${esc(featured.title)}》，2分19秒">
-<span class="premiereTop"><span>品牌形象片</span><i></i><time>${featured.time}</time></span>
-<span class="premiereStill"><img src="${esc(featured.image)}" width="1024" height="576" alt="${esc(featured.title)}" decoding="async"><span class="cinemaPlay">${icon('play')}</span></span>
-<span class="premiereName">${esc(featured.title)}</span>
-</button>`:'';
 const featureReel=featured?`<article class="featureReel" id="voice" aria-labelledby="featureTitle">
 <button type="button" class="screen filmCover" aria-label="从头播放《${esc(featured.title)}》" data-play="${featured.id}" aria-haspopup="dialog">
 <img src="${esc(featured.image)}" width="1024" height="576" alt="${esc(featured.title)}" loading="lazy" decoding="async">
@@ -51,6 +46,7 @@ const catalog={
  pad:[['page10-2','九个符号双语学习系统','企业宣传册中的产品示意，设备和功能以实际使用版本为准。']],
  honors:honors.flatMap(([k,title,sub,desc])=>[[k,title+' · '+sub,desc],...(k==='cert11'?[['cert13','科技型中小企业 · 入库证明','2025 年，同一事项的证明材料。']]:k==='cert21'?[['cert20','增值电信业务经营许可证 · 附页','和前一页正本一起查阅业务范围。']]:[])])
 };
+if(featured) catalog.company.push(catalog.company.shift());
 const sceneOrder=[5,6,4,7,0,1,2,3];
 const galleryPhotos=sceneOrder.map(i=>photoStories[i]).flatMap(([label,heading,desc,source,ix,imgs])=>imgs.map(([k,name])=>[k,name,label+' · '+source]));
 catalog.gallery=galleryPhotos;
@@ -92,12 +88,11 @@ ${shareEntry(true)}
 <main>
 <section id="home" class="dark">
 <img class="portrait" fetchpriority="high" src="${esc(X.portrait)}" alt="${given}的个人形象${sample?'，AI 辅助创作':''}">
-${fineLines}<div class="wrap hero${featured?' heroWithFilm':''}">
+${fineLines}<div class="wrap hero">
 <div class="kicker">${signatureMark}${role}</div>
 <h1><span>你好，我是</span><em>${given}</em></h1>
 <div class="slogan">让英语像汉语拼音一样简单</div>
 <p id="heroIntro">${heroIntro(firstPerson)}</p>
-${featureHome}
 <div id="heroLinks" class="actions">${heroPlay(firstPerson)}<a href="#${firstPerson?'start':'brand'}" class="button outline">${firstPerson?firstPerson.short:'走进九个符号'}${icon('arr')}</a></div>
 </div></section>
 <div class="directory"><div class="wrap fast">
@@ -164,14 +159,19 @@ ${heading(9, given+'的放映室',originalStory?'三个故事，三次开口':'�
 <div class="filmnote"><span>${originalStory?'故事为情景演绎，含 AI 合成画面及声音。':''}</span>${link('film','继续看 15 部品牌影像')}</div>
 </div></section>`:'';
 const timeline=[['2018.09','提交发明专利申请','《一种语言学习的符号系统》'],['2023.03','数播科技在长沙成立','湖南数播科技有限公司'],['2023.04','第一代双语平板上线','AI 双语平板 1.0'],['2023.09','从平板走到手机','SEE APP 1.0 上线'],['2025.03','首届数播嘉年华','品牌与合作伙伴相聚长沙'],['2025.06','第二届全国合作伙伴峰会','暨 2.0 双语学习系统发布会'],['2025.08','九个符号内训营','伙伴培训活动'],['2026.01','SEE 见未来','英语注音 AI 工具发布会']];
+const companyLead=featured?`<button type="button" id="companyFilm" class="companyFilm" data-play="${featured.id}" aria-haspopup="dialog" aria-label="播放九个符号形象片《${esc(featured.title)}》，${esc(featured.time)}">
+ <img src="${esc(featured.image)}" alt="${esc(featured.title)}" width="1024" height="576" decoding="async" loading="lazy">
+ <span class="cinemaPlay" aria-hidden="true">${icon('play')}</span>
+ <span class="filmMeta">播放形象片<time>${esc(featured.time)}</time></span>
+</button>`:zoom('company','p5-1','长沙湘江畔');
 const brand=`<section id="brand" class="wrap section power">
-<div class="corporate">
+<div class="corporate${featured?' withCompanyFilm':''}">
  <div class="companyIntro">${ribbon(1,'公司实力　/　湖南 · 长沙')}<h2>从长沙出发的九个符号</h2>
  <h3>湖南数播科技有限公司</h3>
  <p>2023 年 3 月，数播科技在长沙成立。它把英语拼读的线索标在单词旁，做成了九个符号双语学习系统。</p>
  <p>从第一代双语平板到 SEE 手机应用，孩子手中的课本也能用上这套方法。拍下一页，就能对照标注读单词，听发音，再回到课文里练习。</p>
  <div class="actions">${play(27,'看品牌故事 · 03:27',0,'button navy')}${link('honors','看专利与资质')}</div></div>
- <div class="companyPics">${zoom('company','p5-1','长沙湘江畔')}${zoom('company','p5-0','公司前台')}${zoom('company','p6-0','证书陈列')}</div>
+ <div class="companyPics">${companyLead}${zoom('company','p5-0','公司前台')}${zoom('company','p6-0','证书陈列')}</div>
 </div>
 <div class="scale">
 ${[['200万+','标注词库'],['8,653','核心词汇'],['226','分级文章'],['14','学期阅读材料']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}
