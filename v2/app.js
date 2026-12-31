@@ -66,9 +66,20 @@ function hide(){
 panel.addEventListener('cancel',e=>{e.preventDefault();hide()});
 panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)hide()}});
 const dismiss=`<button class="dismiss iconBtn" data-close aria-label="关闭">${icon('cross')}</button>`;
+function leaderSources(){
+ show('directoryBox',`<div class="paperPad leaderSources"><div class="panelTitle"><h3 id="dialogTitle">人物资料来源</h3>${dismiss}</div>
+ <p>人物照片和职衔沿用相应活动的原始记录。人物下方的产品演示和现场相册，供了解相关背景。</p>
+ <ol>
+ <li><small>2025 年 3 月　·　团队名单</small><b>首届数播嘉年华 · 核心团队</b><p>大会演示文稿第 4 页，六位成员的照片、姓名及英文职衔。CDO、CPO 等保留现场写法。</p></li>
+ <li><small>发明人故事　·　峰会影像</small><b>数播科技公司资料与现场记录</b><p>企业资料中麦迪的英语拼读研究经历，以及第二届全国合作伙伴峰会上 Max 和麦迪的发言画面。</p></li>
+ <li><small>2024 年 9 月 10 日　·　活动报道</small><a href="https://k.sina.cn/article_6169187007_16fb652bf0010126x8.html" target="_blank" rel="noopener noreferrer" aria-label="打开新浪新闻的长沙发布会报道，新窗口">长沙 SEE·遇见发布会 ${icon('arr')}</a><p>文中记录了 Max、麦迪、King 和 Ocean 等人出席活动的情况。</p></li>
+ <li><small>2024 年 6 月 28 日　·　活动报道</small><a href="https://finance.sina.cn/tech/2024-06-28/detail-incaheir5212072.d.html" target="_blank" rel="noopener noreferrer" aria-label="打开新浪财经的数播之道报道，新窗口">第四届「数播之道」交流会 ${icon('arr')}</a><p>文中介绍了 King 在会上分享的推广主题。</p></li>
+ </ol></div>`)
+}
+
 function menu(){
  show('directoryBox',`<div class="paperPad"><div class="panelTitle"><h3 id="dialogTitle">你想看哪一段？</h3>${dismiss}</div>
- <div class="menuList">${chapters.map(([id,t],i)=>`<a href="#${id}" ${dock.dataset.pos===id?'aria-current="location"':''}><i>${d2(i+1)}</i>${t}${icon('arr')}</a>`).join('')}</div>
+ <div class="menuList">${chapters.map(([id,t],i)=>`<a href="#${id}" ${dock.dataset.pos===id?'aria-current="location"':''}><i aria-hidden="true">${id==='home'||id==='connect'?'◇':d2(i)}</i>${t}${icon('arr')}</a>`).join('')}</div>
  <div class="menuRoutes"><div class="overline">按我关心的事看</div><div class="jump">${topics.map(t=>`<button data-route="${t.id}">${t.short}</button>`).join('')}</div></div></div>`);
 }
 function playClip(id,at=0,context=null,from=null){
@@ -199,6 +210,7 @@ document.addEventListener('click',event=>{
  if(el.matches('a[href^="#"]')&&panel.open)hide();
  if('close' in d)hide();
  else if('menu' in d)menu();
+ else if('sources' in d)leaderSources();
  else if(d.route){if(panel.open)hide();selectPath(topicFor(d.route),true)}
  else if(d.play){const t=el.closest('#pathPanel,#heroLinks')?chosen:null;playClip(+d.play,+d.at||0,t,d.from)}
  else if('seek' in d){const v=$('video',panel);if(v){v.currentTime=+d.seek;v.play().catch(()=>{})}}
