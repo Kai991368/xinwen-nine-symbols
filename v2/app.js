@@ -89,13 +89,13 @@ function menu(){
 }
 function playClip(id,at=0,context=null,from=null){
  const m=allClips.find(m=>m.id==id);if(!m)return;
- const t=m===featured?chosen:(context||topics[m.topic]||chosen);
+ const t=(m===featured||m===homeInterview)?chosen:(context||topics[m.topic]||chosen);
  const cue=Number(at)||0;
  show('player dark'+(m.id<=3||m.vertical?' vertical':''),`<div class="movieTop panelTitle"><h3 id="dialogTitle">${esc(m.title)}</h3>${dismiss}</div>
  <div class="videoBox"><video playsinline webkit-playsinline controls controlslist="nodownload" preload="metadata" poster="${esc(coverPath(m))}" aria-label="${esc(m.title)}"></video><span class="mediaWait clipWait" hidden role="status">正在载入影片…</span></div>
- <div class="videoNote"><div><p${m===featured?' class="featureNote"':''}>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
+ <div class="videoNote"><div><p${(m===featured||m===homeInterview)?' class="featureNote"':''}>${esc(m.desc)}${m.id===29?' 片中涉及的专利时间以证书原件为准。':m.id===27?' 片中学员经历仅代表个人情况。':''}</p>
  <div class="seeker">${from?`<button data-group="gallery" data-key="${from}">${icon('arr','left')}回到照片</button>`:''}<button data-seek="0">${icon('play')}从头看</button>${(m.at||cue||words.find(w=>w.id===m.id))?`<button data-seek="${cue||m.at||words.find(w=>w.id===m.id).at}">${icon('moment')}${timecode(cue||m.at||words.find(w=>w.id===m.id).at)} 看亮点</button>`:''}</div></div>
- ${talk(m===featured?'和'+(X.given||X.name)+'聊聊':t.cta,t,'gold')}</div>`);
+ ${talk((m===featured||m===homeInterview)?'和'+(X.given||X.name)+'聊聊':t.cta,t,'gold')}</div>`);
  const v=$('video',panel);v.volume=.75;
  const hint=$('.clipWait',panel);
  let delay;
@@ -105,6 +105,10 @@ function playClip(id,at=0,context=null,from=null){
  for(const ev of ['playing','canplay','pause','ended','error','emptied'])v.addEventListener(ev,stopHint);
  v.addEventListener('error',()=>{if(v.isConnected&&v.hasAttribute('src'))$('.videoNote p').textContent='影片暂时无法播放，请检查网络连接后重试。'},{once:true});
  v.addEventListener('loadedmetadata',()=>{if(cue&&v.isConnected)v.currentTime=Math.min(v.duration-.2,cue)},{once:true});
+ if(m===homeInterview){
+  const jump=$('.seeker [data-seek="49.32"]',panel);
+  if(jump)jump.innerHTML=icon('moment')+'00:49 看书本注音';
+ }
  if(m===featured){
   const marker=$('.seeker [data-seek]:last-child',panel);
   if(marker&&Number(marker.dataset.seek)>0){
@@ -316,4 +320,97 @@ if(contactInfo.has&&query.searchParams.get('card')==='1'&&!location.hash){
 }else if(posterPath&&query.searchParams.get('share')==='1'&&!location.hash){
  normalizeEntry();
  sharePanel();
+}
+if(homeInterview){
+ const root=$('#home'),photo=$('#introPhoto'),film=$('#introFilm'),slot=$('.introVisual',film);
+ const tabs=$$('[data-intro]',root),hold=$('.introPause',root);
+ const times=[3000,4350],saveData=!!navigator.connection?.saveData;
+ let current=query.searchParams.get('slide')==='film'?1:0,playing=!lessMotion.matches;
+ let visible=false,waiting=0,preview=null,pressing=false,held=false,swipe=null,blockClickUntil=0;
+ const clear=()=>{clearTimeout(waiting);waiting=0;root.classList.remove('introTimed')};
+ const available=()=>visible&&!document.hidden&&!panel.open;
+ const stopPreview=detach=>{
+  if(!preview)return;
+  preview.pause();
+  if(detach){preview.remove();slot.classList.remove('inMotion')}
+ };
+ function startPreview(){
+  if(saveData||!current||!available()||!playing)return;
+  if(!preview){
+   const v=preview=document.createElement('video');
+   v.className='introPreview';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;
+   v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+   v.setAttribute('aria-hidden','true');v.setAttribute('tabindex','-1');
+   v.addEventListener('playing',()=>{if(v.isConnected&&current&&available()&&playing)slot.classList.add('inMotion')});
+   v.addEventListener('error',()=>slot.classList.remove('inMotion'));
+   v.src=homeInterview.preview;
+  }
+  if(!preview.isConnected){slot.append(preview);if(preview.readyState>0)preview.currentTime=0}
+  if(preview.ended)preview.currentTime=0;
+  if(preview.paused)preview.play()?.catch(()=>{if(preview.paused)slot.classList.remove('inMotion')});
+ }
+ function sync(){
+  clear();
+  if(!current||!available())stopPreview(true);
+  else if(playing)startPreview();else stopPreview(false);
+  if(!available()||!playing||pressing||held)return;
+  root.style.setProperty('--introSpan',times[current]+'ms');
+  void root.offsetWidth;
+  root.classList.add('introTimed');
+  waiting=setTimeout(()=>{if(available()&&playing&&!pressing&&!held)display(1-current)},times[current]);
+ }
+ function display(n){
+  current=n;root.dataset.frame=String(n);
+  [photo,film].forEach((item,i)=>{
+   item.toggleAttribute('inert',n!==i);
+   item.setAttribute('aria-hidden',String(n!==i));
+   tabs[i].setAttribute('aria-pressed',String(n===i));
+  });
+  sync();
+ }
+ function changePlay(active){
+  playing=active;hold.classList.toggle('isStopped',!active);
+  hold.title=active?'暂停轮播':'继续轮播';hold.setAttribute('aria-label',hold.title);
+  sync();
+ }
+ tabs.forEach((el,i)=>el.addEventListener('click',()=>display(i)));
+ hold.addEventListener('click',()=>changePlay(!playing));
+ root.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();tabs[1-current].focus({preventScroll:true});display(1-current);
+ });
+ root.addEventListener('focusin',e=>{
+  held=!e.target.closest('.introFoot')&&e.target.matches(':focus-visible');if(held)clear()
+ });
+ root.addEventListener('focusout',()=>{if(held){held=false;sync()}});
+ root.addEventListener('pointerdown',()=>{pressing=true;clear()},{passive:true});
+ const release=()=>{if(pressing){pressing=false;sync()}};
+ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,release,{passive:true});
+ root.addEventListener('touchstart',e=>{
+  swipe=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;
+  if(swipe){pressing=true;clear()}
+ },{passive:true});
+ root.addEventListener('touchend',e=>{
+  if(swipe&&e.changedTouches[0]){
+   const t=e.changedTouches[0],dx=t.clientX-swipe[0],dy=t.clientY-swipe[1];
+   if(Math.abs(dx)>43&&Math.abs(dx)>Math.abs(dy)*1.6){blockClickUntil=performance.now()+390;display(1-current)}
+  }
+  swipe=null;release()
+ },{passive:true});
+ root.addEventListener('touchcancel',()=>{swipe=null;release()},{passive:true});
+ root.addEventListener('click',e=>{if(e.detail&&performance.now()<blockClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+ const setVisible=yes=>{if(yes!==visible){visible=yes;sync()}};
+ if('IntersectionObserver' in window){
+  new IntersectionObserver(items=>setVisible(items[0].intersectionRatio>=.2),{threshold:[0,.2]}).observe(root)
+ }else{
+  const check=()=>{const r=root.getBoundingClientRect();setVisible(r.bottom>r.height*.2&&r.top<innerHeight)};
+  window.addEventListener('scroll',check,{passive:true});check();
+ }
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',()=>{clear();stopPreview(true)});
+ window.addEventListener('pageshow',sync);
+ new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['open']});
+ lessMotion.addEventListener?.('change',e=>changePlay(!e.matches));
+ document.addEventListener('WeixinJSBridgeReady',startPreview,{once:true});
+ display(current);changePlay(playing);
 }

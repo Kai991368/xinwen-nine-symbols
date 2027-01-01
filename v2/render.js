@@ -19,7 +19,8 @@ const mediaPath=m=>m.src||(m.id<=3?'media/story'+m.id+'.mp4':[5,9,101,104].inclu
 const coverPath=m=>m.image||thumb(m.poster);
 const timecode=s=>d2(Math.floor(s/60))+':'+d2(Math.floor(s%60));
 const featured=sample&&X.featureFilm&&X.featureFilm.id===105?X.featureFilm:null;
-const allClips=[...storyItems,...(featured?[featured]:[]),...movies.filter(m=>m.id>3)];
+const homeInterview=sample&&X.homeFilm?.id===106?X.homeFilm:null;
+const allClips=[...storyItems,...(homeInterview?[homeInterview]:[]),...(featured?[featured]:[]),...movies.filter(m=>m.id>3)];
 const featureReel=featured?`<article class="featureReel" id="voice" aria-labelledby="featureTitle">
 <button type="button" class="screen filmCover" aria-label="从头播放《${esc(featured.title)}》" data-play="${featured.id}" aria-haspopup="dialog">
 <img src="${esc(featured.image)}" width="1024" height="576" alt="${esc(featured.title)}" loading="lazy" decoding="async">
@@ -76,6 +77,37 @@ const fineLines=`<svg class="fineLines" viewBox="0 0 1120 100" preserveAspectRat
 const posterPath=sample&&X.sharePoster==='v2/share-card.jpg'&&/^https:\/\/[^/?#]+\//.test(X.publicBase||'')?X.sharePoster:'';
 const shareIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5c1.2-6.6 3.9-10.3 10-10.3V4l7 7-7 7v-4.3c-4.2 0-7.3 1.5-10 4.8Z"/></svg>`;
 const saveIcon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>`;
+const heroCarousel=homeInterview?`
+<div id="introFilm" class="introFilm" role="group" aria-roledescription="轮播页" aria-label="第 2 页，共 2 页" aria-hidden="true" inert>
+  <button type="button" class="watchIntro" data-play="${homeInterview.id}" aria-haspopup="dialog" aria-label="从头播放《${esc(homeInterview.title)}》，1分46秒">
+    <span class="introVisual" aria-hidden="true"><img class="introStill" src="${esc(homeInterview.still)}" width="1280" height="592" decoding="async" fetchpriority="low" alt=""></span>
+    <span class="introScript wrap">
+      <span class="kicker">${signatureMark}${given}自述<span class="aiCredit">AI 创作</span></span>
+      <span class="introTitle">我为什么选择<br><em>九个符号</em></span>
+      <span class="introLine">“妈妈，这个单词怎么读啊？”<br>我想帮的，就是听到这句话就犯难的爸妈。</span>
+      <span class="button gold">${icon('play')}播放完整影片<time>${esc(homeInterview.time)}</time></span>
+    </span>
+  </button>
+</div>
+<div class="introFoot wrap">
+  <div class="introTabs" role="group" aria-label="切换首页内容">
+    <button type="button" data-intro="0" aria-controls="introPhoto" aria-pressed="true"><span>认识${given}</span><i aria-hidden="true"></i></button>
+    <button type="button" data-intro="1" aria-controls="introFilm" aria-pressed="false"><span>${icon('play')}${esc(homeInterview.title)}</span><i aria-hidden="true"></i></button>
+    <button type="button" class="introPause" aria-label="暂停轮播" title="暂停轮播"><span aria-hidden="true"></span></button>
+  </div>
+</div>`:'';
+const interviewCard=homeInterview?`
+<article id="why" class="interviewCard" aria-labelledby="whyLabel">
+<button class="screen filmCover" type="button" data-play="${homeInterview.id}" aria-haspopup="dialog" aria-label="播放《${esc(homeInterview.title)}》">
+  <img loading="lazy" decoding="async" width="1152" height="648" src="${esc(homeInterview.image)}" alt="${esc(homeInterview.title)}">
+  <span class="cinemaPlay">${icon('play')}</span><time>${esc(homeInterview.time)}</time>
+</button>
+<div><div class="featureBy">${given}自述<i></i>AI 创作</div>
+<h3 id="whyLabel">${esc(homeInterview.title)}</h3>
+<p>如果爸妈也不会读这个单词，孩子能不能先自己试着读下去？</p>
+<button type="button" class="highlight whyChapter" data-play="${homeInterview.id}" data-at="${homeInterview.at}">${icon('play')}<time>${timecode(homeInterview.at)}</time>看课本怎样标注读音</button></div>
+</article>`:'';
+
 const shareEntry=header=>posterPath?`<button type="button" class="${header?'shareTop':'shareEnd'}" data-share aria-label="分享${given}的主页" aria-haspopup="dialog">${shareIcon}<span>${header?'分享':'分享名片'}</span></button>`:'';
 
 const hero=`<header id="bar"><div class="wrap top">
@@ -86,15 +118,15 @@ ${shareEntry(true)}
 <button data-menu class="menu" aria-label="全部栏目" aria-haspopup="dialog">${icon('dots')}</button>
 </div><div class="progress"></div></header>
 <main>
-<section id="home" class="dark">
+<section id="home" class="dark${homeInterview?' hasIntro':''}"${homeInterview?' aria-label="认识馨文与个人短片" aria-roledescription="轮播"':''}>
 <img class="portrait" fetchpriority="high" src="${esc(X.portrait)}" alt="${given}的个人形象${sample?'，AI 辅助创作':''}">
-${fineLines}<div class="wrap hero">
+${fineLines}<div class="wrap hero"${homeInterview?' id="introPhoto" role="group" aria-roledescription="轮播页" aria-label="第 1 页，共 2 页"':''}>
 <div class="kicker">${signatureMark}${role}</div>
 <h1><span>你好，我是</span><em>${given}</em></h1>
 <div class="slogan">让英语像汉语拼音一样简单</div>
 <p id="heroIntro">${heroIntro(firstPerson)}</p>
 <div id="heroLinks" class="actions">${heroPlay(firstPerson)}<a href="#${firstPerson?'start':'brand'}" class="button outline">${firstPerson?firstPerson.short:'走进九个符号'}${icon('arr')}</a></div>
-</div></section>
+</div>${heroCarousel}</section>
 <div class="directory"><div class="wrap fast">
 ${[['events',4,'部','大会影像'],['honors',honors.length,'组','证书资质'],['gallery',galleryPhotos.length,'张','现场相册'],['film',allClips.length,'部','全部影像']].map(([id,n,u,name])=>`<a href="#${id}">${indexIcon(id)}<span class="stat"><b>${n}</b> ${u}</span><span>${name}</span>${icon('arr','statArrow')}</a>`).join('')}
 </div></div>`;
@@ -156,6 +188,7 @@ ${heading(9, given+'的放映室',originalStory?'三个故事，三次开口':'�
 <button data-play="${m.id}" class="poster" aria-label="播放${esc(m.title)}"><img loading="lazy" src="${esc(coverPath(m))}" alt="${esc(m.title)}封面"><i>${icon('play')}</i><time>${esc(m.time)}</time></button>
 <div class="postText"><div class="kicker">${originalStory?['在体验店','在家里','在教室'][i]:'个人短片'}<i></i>${d2(i+1)}</div>
 <h3>${esc(m.title)}</h3><p>${esc(m.desc)}</p>${play(m.id,'播放短片 · '+m.time)}</div></article>`).join('')}</div>
+${interviewCard}
 <div class="filmnote"><span>${originalStory?'故事为情景演绎，含 AI 合成画面及声音。':''}</span>${link('film','继续看 15 部品牌影像')}</div>
 </div></section>`:'';
 const timeline=[['2018.09','提交发明专利申请','《一种语言学习的符号系统》'],['2023.03','数播科技在长沙成立','湖南数播科技有限公司'],['2023.04','第一代双语平板上线','AI 双语平板 1.0'],['2023.09','从平板走到手机','SEE APP 1.0 上线'],['2025.03','首届数播嘉年华','品牌与合作伙伴相聚长沙'],['2025.06','第二届全国合作伙伴峰会','暨 2.0 双语学习系统发布会'],['2025.08','九个符号内训营','伙伴培训活动'],['2026.01','SEE 见未来','英语注音 AI 工具发布会']];
@@ -248,7 +281,7 @@ return `<article class="movie">
 const film=`<section id="film" class="dark theater"><div class="wrap section">
 ${heading(10,'品牌影像馆','听听现场的声音',featured?'先看形象片，再从大会现场、品牌故事、产品演示和学习片段里，挑你感兴趣的看。点时间可以直接跳到那一段。':'伙伴的讲述、品牌的由来、产品的用法和孩子的表达，分成四组。点画面从头播放，点时间直接跳到我为你选的那一段。')}
 ${featureReel}
-<div class="jump">${program.map(([l,h,ids],i)=>`<a href="#reel${i}">${l}<b>${ids.length}</b></a>`).join('')}${storyItems.length?`<a href="#story">个人短片<b>${storyItems.length}</b></a>`:''}</div>
+<div class="jump">${program.map(([l,h,ids],i)=>`<a href="#reel${i}">${l}<b>${ids.length}</b></a>`).join('')}${storyItems.length?`<a href="#story">个人短片<b>${storyItems.length+(homeInterview?1:0)}</b></a>`:''}</div>
 ${storyItems.length?`<div class="filmShort">${storyItems.map(m=>`<button data-play="${m.id}"><img loading="lazy" src="${esc(coverPath(m))}" alt=""><span><small>${given}的放映室 · ${esc(m.time)}</small><b>${esc(m.title)}</b></span>${icon('play')}</button>`).join('')}</div>`:''}
 ${program.map(([l,h,ids],i)=>`<section class="reel" id="reel${i}"><div class="overline">${d2(i+1)}　/　${l}</div><h3>${h}</h3><div class="movies count${ids.length}">${ids.map(id=>filmCard(movie(id))).join('')}</div></section>`).join('')}
 <div class="filmnote"><span>按片中所示时期与产品版本观看。访谈、学员展示和舞台分享记录的是各自的经历。</span>${link('gallery','翻看现场相册')}</div>
